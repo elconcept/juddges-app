@@ -342,14 +342,14 @@ async def extract_with_base_schema(
 
     The extracted data can then be used for faceted filtering and search.
     """
-    from langchain_openai import ChatOpenAI
+    from juddges_search.llm_provider import get_llm_provider
 
     results: list[BaseSchemaExtractionResult] = []
     successful = 0
     failed = 0
 
     # Initialize extractor with specified model
-    model = ChatOpenAI(model=request.llm_name, temperature=0)
+    model = get_llm_provider(model=request.llm_name, temperature=0)
     extractor = BaseSchemaExtractor(model=model)
 
     if not supabase:
@@ -422,7 +422,8 @@ async def extract_with_base_schema(
                     update_payload = {
                         "base_raw_extraction": extracted_data,
                         "base_extraction_status": "completed",
-                        "base_extraction_model": request.llm_name,
+                        "base_extraction_model": getattr(model, "model", None)
+                        or request.llm_name,
                         "base_extraction_error": None,
                         "base_extracted_at": datetime.now(UTC).isoformat(),
                         **promote_to_typed_columns(extracted_data),

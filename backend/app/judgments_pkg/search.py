@@ -7,6 +7,12 @@ import time
 from typing import Any, Literal
 
 from fastapi import HTTPException
+from juddges_search.corpus_profile import (
+    CorpusProfileError,
+    checked_rpc,
+    full_corpus,
+    require_ready_corpus,
+)
 from juddges_search.models import LegalDocument
 from loguru import logger
 
@@ -242,6 +248,8 @@ async def _generate_search_embedding(
         else:
             await set_cached_embedding(semantic_query, query_embedding)
         embedding_time_ms = (time.perf_counter() - embedding_start) * 1000
+    except CorpusProfileError:
+        raise
     except Exception as emb_err:
         logger.warning(
             f"Embedding generation failed, falling back to text-only search: {emb_err}"
@@ -559,6 +567,11 @@ async def _run_hybrid_search(
     rpc_params: dict[str, Any],
 ) -> tuple[list[dict[str, Any]], float]:
     search_start = time.perf_counter()
+    if full_corpus():
+        rows = await asyncio.to_thread(
+            checked_rpc, "search_judgments_hybrid", rpc_params
+        )
+        return rows, (time.perf_counter() - search_start) * 1000
     rpc_query = supabase.rpc("search_judgments_hybrid", rpc_params)
     execute = rpc_query.execute
     if asyncio.iscoroutinefunction(execute):
@@ -813,10 +826,13 @@ async def run_document_search(request: SearchChunksRequest) -> SearchChunksRespo
     limit = request.limit_docs or 20
     offset = request.offset or 0
 
+    if full_corpus():
+        await asyncio.to_thread(require_ready_corpus)
+
     # Full-response Redis cache (rabbit mode only). A hit here skips embedding,
     # RPC, rerank, payload build, estimated_total — the entire pipeline. Any
     # cache failure is swallowed so search continues to work without Redis.
-    if request.mode != "thinking":
+    if request.mode != "thinking" and not full_corpus():
         try:
             from app.search_cache import get_cached_search
 
@@ -1046,7 +1062,7 @@ async def run_document_search(request: SearchChunksRequest) -> SearchChunksRespo
         # Populate the full-response cache for subsequent identical requests.
         # Skipped for thinking mode (non-deterministic) and for any error path
         # (we never reach here on exception).
-        if request.mode != "thinking":
+        if request.mode != "thinking" and not full_corpus():
             try:
                 from app.search_cache import set_cached_search
 

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
+from juddges_search.vertex_embeddings import embedding_profile
 from loguru import logger
 
 from app.services.meilisearch_embeddings import EMBEDDER_DIMENSIONS, EMBEDDER_NAME
@@ -69,6 +71,9 @@ BASE_SCHEMA_FIELDS = [
     "base_victim_mental_offence",
 ]
 
+# Corpus metadata is private to the loader except for this filterable SHA-256 receipt.
+_CORPUS_MARKER = "corpus_config_hash"
+
 # Index settings applied when the index is first created or reconfigured.
 # Order of searchableAttributes affects relevance ranking — earlier = higher weight.
 MEILISEARCH_INDEX_SETTINGS: dict[str, Any] = {
@@ -103,6 +108,7 @@ MEILISEARCH_INDEX_SETTINGS: dict[str, Any] = {
         "exactness",
     ],
     "filterableAttributes": [
+        *([_CORPUS_MARKER] if embedding_profile() == "vertex" else []),
         # original
         "jurisdiction",
         "court_level",
@@ -239,7 +245,9 @@ MEILISEARCH_INDEX_SETTINGS: dict[str, Any] = {
     # rejects every ``hybrid`` query with 400 ``invalid_search_embedder`` — see
     # GitHub issue #200. Derived from the pipeline constants so the declared
     # dimensions can never drift from the vectors we actually ship.
-    "embedders": {
+    "embedders": {}
+    if embedding_profile() == "vertex"
+    else {
         EMBEDDER_NAME: {
             "source": "userProvided",
             "dimensions": EMBEDDER_DIMENSIONS,
@@ -297,6 +305,14 @@ def transform_judgment_for_meilisearch(row: dict[str, Any]) -> dict[str, Any]:
     doc: dict[str, Any] = {}
 
     doc["id"] = str(row["id"])
+
+    if embedding_profile() == "vertex":
+        metadata = row.get("metadata")
+        if isinstance(metadata, dict) and _CORPUS_MARKER in metadata:
+            marker = metadata[_CORPUS_MARKER]
+            if not isinstance(marker, str) or not re.fullmatch(r"[0-9a-f]{64}", marker):
+                raise ValueError("Invalid corpus_config_hash in judgment metadata")
+            doc[_CORPUS_MARKER] = marker
 
     # Scalar fields — pass through (Meilisearch handles None fine)
     for field in (
@@ -438,6 +454,23 @@ async def setup_meilisearch_index(service: MeiliSearchService) -> bool:
                 )
                 return False
         logger.info(f"Meilisearch index '{service.index_name}' safe settings applied")
+
+        if embedding_profile() == "vertex":
+            registered = await service.get_settings_embedders()
+            if registered:
+                removal = await service.update_settings_embedders(
+                    dict.fromkeys(registered)
+                )
+                task = await service.wait_for_task(removal["taskUid"], max_wait=120.0)
+                if (
+                    task.get("status") != "succeeded"
+                    or await service.get_settings_embedders()
+                ):
+                    logger.error(
+                        "Meilisearch still requires vectors in the lexical deployment"
+                    )
+                    return False
+            return True
 
         # 2b. Phase B — embedders. Failure logs but does not block setup.
         embedders = MEILISEARCH_INDEX_SETTINGS.get("embedders")
@@ -661,6 +694,7 @@ JUDGMENT_SYNC_COLUMNS = ", ".join(
     [
         # Core columns
         "id",
+        *(["metadata"] if embedding_profile() == "vertex" else []),
         "case_number",
         "jurisdiction",
         "court_name",

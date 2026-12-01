@@ -13,6 +13,7 @@ set (judgments with LLM extractions) stays on the Supabase/Meilisearch path.
 from __future__ import annotations
 
 import asyncio
+import os
 import threading
 import time
 from collections.abc import Awaitable, Callable, Sequence
@@ -20,6 +21,7 @@ from datetime import date  # noqa: TC003 -- pydantic resolves it at runtime
 from typing import Annotated, Any
 
 import httpx
+import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 from loguru import logger
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -28,6 +30,7 @@ from weaviate.exceptions import WeaviateBaseError
 from app.core.auth_jwt import AuthenticatedUser, get_current_user
 from app.search_v2.config import WeaviateV2Settings, load_settings
 from app.search_v2.engine import ChunkFilters, WeaviateV2Engine
+from app.search_v2.pg_engine import CorpusProfileError, PgVectorEngine, PgVectorSettings
 from app.search_v2.supabase_ids import lookup_supabase_ids
 
 ENGINE_NAME = "weaviate-v2"
@@ -140,12 +143,24 @@ class SearchV2Judgment(BaseModel):
 
 
 _engine: WeaviateV2Engine | None = None
+_pg_engine: PgVectorEngine | None = None
 _engine_lock = threading.Lock()
 
 
-def get_engine() -> WeaviateV2Engine:
+def get_engine() -> WeaviateV2Engine | PgVectorEngine:
     """The shared engine for the current env; 503 when v2 is not configured."""
-    global _engine
+    global _engine, _pg_engine
+    if os.getenv("FULL_CORPUS_BACKEND", "weaviate").lower() == "pgvector":
+        try:
+            pg_settings = PgVectorSettings.from_env()
+        except CorpusProfileError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        with _engine_lock:
+            if _pg_engine is None or _pg_engine.settings != pg_settings:
+                if _pg_engine is not None:
+                    _pg_engine.close()
+                _pg_engine = PgVectorEngine(pg_settings)
+            return _pg_engine
     settings: WeaviateV2Settings | None = load_settings()
     if settings is None:
         raise HTTPException(
@@ -176,7 +191,9 @@ def _date(value: Any) -> str | None:
     return value.date().isoformat() if hasattr(value, "date") else str(value)[:10]
 
 
-def _unavailable(engine: WeaviateV2Engine, exc: Exception) -> HTTPException:
+def _unavailable(
+    engine: WeaviateV2Engine | PgVectorEngine, exc: Exception
+) -> HTTPException:
     logger.warning("search v2 backend unavailable: {}", exc)
     engine.reset()
     return HTTPException(
@@ -205,12 +222,20 @@ async def search_v2(
             request.alpha,
             filters=request.chunk_filters(),
         )
-    except (httpx.HTTPError, WeaviateBaseError) as exc:
+    except (
+        httpx.HTTPError,
+        WeaviateBaseError,
+        psycopg.Error,
+        CorpusProfileError,
+    ) as exc:
         raise _unavailable(engine, exc) from exc
 
-    supabase_ids = await lookup(
-        [(hit.judgment_id, _date(props.get("date_issued"))) for hit, props in hits]
-    )
+    unresolved = [
+        (hit.judgment_id, _date(props.get("date_issued")))
+        for hit, props in hits
+        if not props.get("supabase_id")
+    ]
+    supabase_ids = await lookup(unresolved) if unresolved else {}
     results = [
         SearchV2Result(
             judgment_id=hit.judgment_id,
@@ -224,12 +249,14 @@ async def search_v2(
                 chunk_idx=hit.best_chunk.chunk_idx,
             ),
             source_id=props.get("source_id"),
-            supabase_id=supabase_ids.get(hit.judgment_id),
+            supabase_id=props.get("supabase_id") or supabase_ids.get(hit.judgment_id),
         )
         for hit, props in hits
     ]
     return SearchV2Response(
-        results=results, took_ms=round((time.perf_counter() - started) * 1000)
+        results=results,
+        took_ms=round((time.perf_counter() - started) * 1000),
+        engine=getattr(engine, "name", ENGINE_NAME),
     )
 
 
@@ -253,7 +280,12 @@ async def get_judgment_v2(
 ) -> SearchV2Judgment:
     try:
         props = await asyncio.to_thread(engine.get_judgment, judgment_id)
-    except (httpx.HTTPError, WeaviateBaseError) as exc:
+    except (
+        httpx.HTTPError,
+        WeaviateBaseError,
+        psycopg.Error,
+        CorpusProfileError,
+    ) as exc:
         raise _unavailable(engine, exc) from exc
     if props is None:
         raise HTTPException(
@@ -261,8 +293,12 @@ async def get_judgment_v2(
         )
 
     decision_date = _date(props.get("date_issued"))
-    supabase_ids = await lookup([(judgment_id, decision_date)])
-    full_text = props.get("full_text") or None
+    supabase_ids = (
+        await lookup([(judgment_id, decision_date)])
+        if not props.get("supabase_id")
+        else {}
+    )
+    full_text = props.get("full_text")
     truncated = bool(full_text and len(full_text) > FULL_TEXT_MAX_CHARS)
     return SearchV2Judgment(
         judgment_id=props.get("judgment_id") or judgment_id,
@@ -284,5 +320,6 @@ async def get_judgment_v2(
         source_id=props.get("source_id"),
         source_url=props.get("source_url"),
         language=props.get("language"),
-        supabase_id=supabase_ids.get(judgment_id),
+        supabase_id=props.get("supabase_id") or supabase_ids.get(judgment_id),
+        engine=getattr(engine, "name", ENGINE_NAME),
     )

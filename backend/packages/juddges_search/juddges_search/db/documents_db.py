@@ -1,11 +1,14 @@
 """Database operations for legal document retrieval and vector search."""
 
+import asyncio
 import re
 from typing import Any
 
 from fastapi import HTTPException
 from loguru import logger
 from supabase import PostgrestAPIError, StorageException
+
+from juddges_search.corpus_profile import checked_rpc, full_corpus
 
 from ._base import SupabaseClientMixin
 
@@ -134,14 +137,15 @@ class SupabaseVectorDB(SupabaseClientMixin):
         keys callers expect, so the API contract above this layer is unchanged.
         """
         try:
-            response = self.client.rpc(
-                "search_judgments_by_embedding",
-                {
-                    "query_embedding": query_embedding,
-                    "match_threshold": match_threshold,
-                    "match_count": match_count,
-                },
-            ).execute()
+            params = {
+                "query_embedding": query_embedding,
+                "match_threshold": match_threshold,
+                "match_count": match_count,
+            }
+            if full_corpus():
+                rows = await asyncio.to_thread(checked_rpc, "search_judgments_by_embedding", params)
+            else:
+                rows = self.client.rpc("search_judgments_by_embedding", params).execute().data or []
 
             return [
                 {
@@ -158,7 +162,7 @@ class SupabaseVectorDB(SupabaseClientMixin):
                     "document_number": row.get("case_number"),
                     "similarity": row.get("similarity"),
                 }
-                for row in (response.data or [])
+                for row in rows
             ]
         except (PostgrestAPIError, StorageException) as e:
             logger.error(f"Vector search failed: {e}")

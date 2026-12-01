@@ -1,0 +1,157 @@
+name: Build and deploy NAS
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Publish and verify images, create a new stack, or update the named stack ID
+        type: choice
+        options: [build, create, update]
+        default: build
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: juddges-nas-deployment
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: node --test deploy/edge/worker.test.mjs
+      - run: python -m unittest discover -s deploy/synology/tests
+      - run: python deploy/synology/render_migrations.py supabase/migrations >/dev/null
+
+  corpus-contracts:
+    uses: ./.github/workflows/synology-contracts.yml
+
+  build:
+    needs: [test, corpus-contracts]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [postgres, auth, postgrest, gateway, meilisearch, backend]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Authenticate to GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build, verify and publish the tested amd64 image
+        env:
+          COMPONENT: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/elconcept/juddges-$COMPONENT:$GITHUB_SHA"
+          if docker manifest inspect "$image" >/dev/null 2>&1; then
+            docker pull --platform linux/amd64 "$image"
+          else
+            context=.
+            file="deploy/synology/images/$COMPONENT.Dockerfile"
+            if [[ "$COMPONENT" == backend ]]; then context=backend; file=backend/Dockerfile; fi
+            docker build --platform linux/amd64 --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" --build-arg "APP_VERSION=$GITHUB_SHA" \
+              -t "$image" -f "$file" "$context"
+          fi
+          test "$(docker inspect --format '{{.Architecture}}' "$image")" = amd64
+          test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$GITHUB_SHA"
+          docker run --rm --entrypoint sh "$image" -ec '. /etc/os-release; test "$VERSION_CODENAME" = bookworm'
+          case "$COMPONENT" in
+            postgres)
+              # Verify both packaged finalizer files against checkout, including on SHA-tag reuse.
+              for artifact in scripts/corpus/corpus-indexes.sh deploy/synology/sql/corpus-indexes.sql; do
+                expected=$(sha256sum "$artifact" | cut -d' ' -f1)
+                actual=$(docker run --rm --entrypoint sha256sum "$image" "/opt/juddges/${artifact##*/}" | cut -d' ' -f1)
+                test "$expected" = "$actual"
+              done
+              command=(bash -ec 'test -x /opt/juddges/corpus-indexes.sh && bash -n /opt/juddges/corpus-indexes.sh && postgres --version');;
+            auth) command=(auth version);;
+            postgrest) command=(postgrest --version);;
+            gateway) command=(nginx -t);;
+            meilisearch) command=(meilisearch --version);;
+            backend) command=(python -c 'import psycopg, celery, fastapi, juddges_search, google.auth');;
+          esac
+          docker run --rm --entrypoint "${command[0]}" "$image" "${command[@]:1}"
+          docker push "$image"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$image" | cut -d@ -f2)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          jq -n --arg key "${COMPONENT^^}_DIGEST" --arg digest "$digest" '{($key):$digest}' > "$COMPONENT.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-${{ matrix.image }}
+          path: ${{ matrix.image }}.json
+          retention-days: 7
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: image-*
+          merge-multiple: true
+          path: receipts
+      - name: Generate disposable credentials and resolve the release
+        run: |
+          jq -s add receipts/*.json > image-receipts.json
+          python deploy/synology/tests/ci_env.py "$RUNNER_TEMP/stack" image-receipts.json
+          sudo chown 1000:1000 "$RUNNER_TEMP/stack/meili"
+          docker network create juddges-ci-tunnel
+      - name: Start the built services and verify real two-user JWT isolation
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          dc=(docker compose -p juddgesci --env-file "$RUNNER_TEMP/stack/.env" -f deploy/synology/compose.yaml -f deploy/synology/tests/smoke.override.yaml)
+          "${dc[@]}" config --quiet
+          "${dc[@]}" pull
+          # Use the packaged backend image; CI's ADC file has no GCP access.
+          "${dc[@]}" up -d --wait --wait-timeout 360
+          "${dc[@]}" exec -T redis sh -ec '. /etc/os-release; test "$VERSION_CODENAME" = bookworm'
+          curl -fsS --retry 5 http://127.0.0.1:31318/backend/health >/dev/null
+          "${dc[@]}" exec -T worker celery -A app.workers.celery_app inspect ping --timeout 6 | grep -q pong
+          set -a
+          source "$RUNNER_TEMP/stack/.env"
+          set +a
+          export SMOKE_AUTH_URL=http://127.0.0.1:31318/auth/v1 SMOKE_REST_URL=http://127.0.0.1:31318/rest/v1
+          python deploy/synology/tests/smoke_rls.py
+          "${dc[@]}" run --rm --no-deps migrate
+      - if: always()
+        run: docker compose -p juddgesci --env-file "$RUNNER_TEMP/stack/.env" -f deploy/synology/compose.yaml -f deploy/synology/tests/smoke.override.yaml down
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-images
+          path: image-receipts.json
+
+  deploy:
+    needs: smoke
+    if: inputs.operation != 'build'
+    runs-on: ubuntu-24.04
+    environment: synology
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-images
+      - name: Apply the verified release to the selected Portainer endpoint
+        env:
+          OPERATION: ${{ inputs.operation }}
+          PORTAINER_URL: ${{ vars.PORTAINER_URL }}
+          PORTAINER_ENDPOINT_ID: ${{ vars.PORTAINER_ENDPOINT_ID }}
+          PORTAINER_STACK_ID: ${{ vars.PORTAINER_STACK_ID }}
+          PORTAINER_STACK_NAME: ${{ vars.PORTAINER_STACK_NAME }}
+          PORTAINER_API_KEY: ${{ secrets.PORTAINER_API_KEY }}
+          PORTAINER_STACK_ENV_JSON: ${{ secrets.PORTAINER_STACK_ENV_JSON }}
+          PORTAINER_CF_ACCESS_CLIENT_ID: ${{ secrets.PORTAINER_CF_ACCESS_CLIENT_ID }}
+          PORTAINER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.PORTAINER_CF_ACCESS_CLIENT_SECRET }}
+        run: python deploy/synology/portainer.py "$OPERATION" image-receipts.json

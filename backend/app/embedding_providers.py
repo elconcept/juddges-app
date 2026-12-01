@@ -1,17 +1,16 @@
-"""
-Embedding provider for legal document search.
+"""Embedding providers for TEI and the Vertex corpus deployment."""
 
-This codebase standardizes on BAAI/bge-m3 (1024-dim) served via a remote
-Text Embeddings Inference (TEI) server. All other providers (OpenAI,
-Cohere, local FlagEmbedding, SentenceTransformer) have been removed so
-the backend container stays light and search queries always share the
-same vector space as the ingested corpus in Supabase.
-"""
-
+import asyncio
 import os
 from abc import ABC, abstractmethod
 from enum import Enum
 
+from juddges_search.vertex_embeddings import (
+    DIMENSION,
+    embedding_profile,
+    vertex_client,
+    vertex_model,
+)
 from loguru import logger
 from pydantic import BaseModel, Field
 
@@ -20,6 +19,7 @@ class EmbeddingProviderType(str, Enum):
     """Supported embedding provider types."""
 
     TEI = "tei"
+    VERTEX = "vertex"
 
 
 class EmbeddingModelConfig(BaseModel):
@@ -64,6 +64,12 @@ class BaseEmbeddingProvider(ABC):
     async def embed_texts(self, texts: list[str]) -> list[list[float]]:
         """Generate embeddings for multiple texts."""
         ...
+
+    async def embed_query(self, text: str) -> list[float]:
+        return await self.embed_text(text)
+
+    async def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return await self.embed_texts(texts)
 
     def _truncate_text(self, text: str) -> str:
         """Truncate text to max input length (character-based)."""
@@ -153,7 +159,16 @@ class TEIEmbeddingProvider(BaseEmbeddingProvider):
         return data
 
 
+class VertexEmbeddingProvider(BaseEmbeddingProvider):
+    async def embed_text(self, text: str) -> list[float]:
+        return await asyncio.to_thread(lambda: vertex_client().embed_query(text))
+
+    async def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        return await asyncio.to_thread(lambda: vertex_client().embed_documents(texts))
+
+
 _PROVIDER_CLASSES = {
+    EmbeddingProviderType.VERTEX: VertexEmbeddingProvider,
     EmbeddingProviderType.TEI: TEIEmbeddingProvider,
 }
 
@@ -164,6 +179,17 @@ _active_model_id: str | None = None
 
 def get_model_config(model_id: str) -> EmbeddingModelConfig:
     """Get configuration for a specific model."""
+    if embedding_profile() == "vertex":
+        model = vertex_model()
+        if model_id != f"vertex/{model}":
+            raise ValueError(f"Vertex deployment requires {model}")
+        return EmbeddingModelConfig(
+            provider=EmbeddingProviderType.VERTEX,
+            model_name=model,
+            dimensions=DIMENSION,
+            description="Vertex multilingual retrieval embeddings (ADC)",
+            is_default=True,
+        )
     if model_id not in AVAILABLE_MODELS:
         raise ValueError(
             f"Unknown model: {model_id}. Available: {list(AVAILABLE_MODELS.keys())}"
@@ -173,6 +199,8 @@ def get_model_config(model_id: str) -> EmbeddingModelConfig:
 
 def get_default_model_id() -> str:
     """Get the ID of the default embedding model."""
+    if embedding_profile() == "vertex":
+        return f"vertex/{vertex_model()}"
     active_model = os.getenv("EMBEDDING_MODEL_ID", "")
     if active_model and active_model in AVAILABLE_MODELS:
         return active_model
@@ -193,10 +221,10 @@ def get_embedding_provider(model_id: str | None = None) -> BaseEmbeddingProvider
     if model_id is None:
         model_id = get_default_model_id()
 
+    config = get_model_config(model_id)
     if _active_provider is not None and _active_model_id == model_id:
         return _active_provider
 
-    config = get_model_config(model_id)
     provider_class = _PROVIDER_CLASSES.get(config.provider)
     if provider_class is None:
         raise ValueError(f"No provider implementation for: {config.provider}")
@@ -211,7 +239,12 @@ def list_available_models() -> list[dict]:
     """List all available embedding models with their configurations."""
     default_model_id = get_default_model_id()
     models = []
-    for model_id, config in AVAILABLE_MODELS.items():
+    registry = (
+        {default_model_id: get_model_config(default_model_id)}
+        if embedding_profile() == "vertex"
+        else AVAILABLE_MODELS
+    )
+    for model_id, config in registry.items():
         model_dict = config.model_dump()
         model_dict["id"] = model_id
         model_dict["is_active"] = model_id == default_model_id

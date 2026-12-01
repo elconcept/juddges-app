@@ -13,6 +13,7 @@ Key Features:
 - HNSW indexes for fast approximate nearest neighbor search
 """
 
+import asyncio
 import os
 from typing import Any
 
@@ -20,9 +21,88 @@ from loguru import logger
 from supabase import Client, create_client
 from supabase.client import ClientOptions
 
+from juddges_search.corpus_profile import corpus_read, full_corpus, read_rpc
 from juddges_search.embeddings import embed_texts
 from juddges_search.models import DocumentChunk
 from juddges_search.retrieval.aggregation import reciprocal_rank_fusion
+
+
+def _chunks_from_rows(rows: list[dict], match_count: int) -> list[DocumentChunk]:
+    return [
+        DocumentChunk(
+            document_id=str(row.get("document_id", "")),
+            # document_chunks are judgment-only in the current schema.
+            document_type="judgment",
+            language=row.get("language"),
+            # DocumentChunk.chunk_id is the per-document integer index;
+            # preserve the RPC UUID in metadata for callers that need it.
+            chunk_id=row.get("chunk_index", 0),
+            chunk_text=row.get("chunk_text", ""),
+            chunk_type=row.get("chunk_type"),
+            position=row.get("chunk_index"),
+            similarity=row.get("similarity"),
+            vector_score=row.get("similarity"),
+            text_score=row.get("text_score"),
+            metadata={
+                "chunk_uuid": row.get("chunk_id"),
+                "section_title": row.get("section_title"),
+                "is_key_section": row.get("is_key_section"),
+                "token_count": row.get("token_count"),
+                "case_number": row.get("case_number"),
+                "title": row.get("title"),
+                "court_name": row.get("court_name"),
+                "decision_date": row.get("decision_date"),
+                "jurisdiction": row.get("jurisdiction"),
+            },
+        )
+        for row in rows[:match_count]
+    ]
+
+
+def _pg_search(query, mode, match_count, languages, document_types, *, vector=None, threshold=0.2):
+    with corpus_read() as conn:
+        if document_types and "judgment" not in document_types:
+            return []
+        limit = match_count * 2 if mode == "hybrid" else match_count
+        vector_hits = []
+        if mode in ("vector", "hybrid"):
+            embedding = vector if vector is not None else embed_texts(query)
+            rows = []
+            for language in languages or [None]:
+                rows.extend(
+                    read_rpc(
+                        conn,
+                        "search_chunks_by_embedding",
+                        {
+                            "query_embedding": embedding,
+                            "match_count": limit,
+                            "match_threshold": threshold,
+                            "filter_language": language,
+                            "filter_jurisdiction": None,
+                            "boost_key_sections": False,
+                        },
+                    )
+                )
+            rows.sort(key=lambda row: row["similarity"], reverse=True)
+            vector_hits = _chunks_from_rows(rows, limit)
+            if mode == "vector":
+                return vector_hits
+        rows = conn.execute(
+            """SELECT c.id::text AS chunk_id, c.document_id::text, c.chunk_index, c.chunk_text,
+                      c.chunk_type, c.section_title, c.is_key_section, c.token_count, c.language,
+                      j.case_number, j.title, j.court_name, j.jurisdiction, j.decision_date::text,
+                      ts_rank_cd(to_tsvector('simple', c.chunk_text), q) AS text_score
+                 FROM public.document_chunks c JOIN public.judgments j ON j.id=c.document_id
+                 CROSS JOIN websearch_to_tsquery('simple', %s) q
+                WHERE to_tsvector('simple', c.chunk_text) @@ q
+                  AND (%s::text[] IS NULL OR c.language=ANY(%s::text[]))
+                ORDER BY text_score DESC, c.id LIMIT %s""",
+            (query, languages or None, languages or None, limit),
+        ).fetchall()
+        lexical_hits = _chunks_from_rows(rows, limit)
+        if mode == "term":
+            return lexical_hits
+        return reciprocal_rank_fusion([vector_hits, lexical_hits], k=60)[:match_count]
 
 
 class SupabaseSearchClient:
@@ -64,6 +144,17 @@ class SupabaseSearchClient:
         Returns:
             List of DocumentChunk objects with similarity scores
         """
+        if full_corpus():
+            return await asyncio.to_thread(
+                _pg_search,
+                None,
+                "vector",
+                match_count,
+                languages,
+                document_types,
+                vector=query_embedding,
+                threshold=match_threshold,
+            )
         if document_types and "judgment" not in document_types:
             return []
 
@@ -89,35 +180,7 @@ class SupabaseSearchClient:
             rows.extend(response.data or [])
 
         rows.sort(key=lambda row: float(row.get("similarity") or 0.0), reverse=True)
-        chunks = [
-            DocumentChunk(
-                document_id=str(row.get("document_id", "")),
-                # document_chunks are judgment-only in the current schema.
-                document_type="judgment",
-                language=row.get("language"),
-                # DocumentChunk.chunk_id is the per-document integer index;
-                # preserve the RPC UUID in metadata for callers that need it.
-                chunk_id=row.get("chunk_index", 0),
-                chunk_text=row.get("chunk_text", ""),
-                chunk_type=row.get("chunk_type"),
-                position=row.get("chunk_index"),
-                similarity=row.get("similarity"),
-                vector_score=row.get("similarity"),
-                metadata={
-                    "chunk_uuid": row.get("chunk_id"),
-                    "section_title": row.get("section_title"),
-                    "is_key_section": row.get("is_key_section"),
-                    "token_count": row.get("token_count"),
-                    "case_number": row.get("case_number"),
-                    "title": row.get("title"),
-                    "court_name": row.get("court_name"),
-                    "decision_date": row.get("decision_date"),
-                    "jurisdiction": row.get("jurisdiction"),
-                },
-            )
-            for row in rows[:match_count]
-        ]
-
+        chunks = _chunks_from_rows(rows, match_count)
         logger.info(f"Vector search returned {len(chunks)} chunks")
         return chunks
 
@@ -140,6 +203,8 @@ class SupabaseSearchClient:
         Returns:
             List of DocumentChunk objects with text search scores
         """
+        if full_corpus():
+            return await asyncio.to_thread(_pg_search, query, "term", match_count, languages, document_types)
         try:
             # Use PostgreSQL full-text search via textSearch
             query_builder = (
@@ -209,9 +274,11 @@ class SupabaseSearchClient:
         Returns:
             List of DocumentChunk objects with combined scores
         """
+        if full_corpus():
+            return await asyncio.to_thread(_pg_search, query, "hybrid", match_count, languages, document_types)
         try:
             # Generate embedding for the query
-            query_embedding = embed_texts(query)
+            query_embedding = await asyncio.to_thread(embed_texts, query)
 
             # A failing vector RPC must not discard the full-text results;
             # fall back to text-only ranking and keep the error in the logs.
@@ -337,6 +404,8 @@ async def search_chunks(
     Returns:
         List of DocumentChunk objects ranked by relevance
     """
+    if full_corpus():
+        return await asyncio.to_thread(_pg_search, query, "hybrid", max_chunks, languages, document_types)
     client = get_search_client()
     return await client.hybrid_search_chunks(
         query=query,
@@ -364,8 +433,10 @@ async def search_chunks_vector(
     Returns:
         List of DocumentChunk objects ranked by vector similarity
     """
+    if full_corpus():
+        return await asyncio.to_thread(_pg_search, query, "vector", max_chunks, languages, document_types)
     client = get_search_client()
-    query_embedding = embed_texts(query)
+    query_embedding = await asyncio.to_thread(embed_texts, query)
 
     return await client.vector_search_chunks(
         query_embedding=query_embedding,
@@ -393,6 +464,8 @@ async def search_chunks_term(
     Returns:
         List of DocumentChunk objects ranked by text relevance
     """
+    if full_corpus():
+        return await asyncio.to_thread(_pg_search, query, "term", max_chunks, languages, document_types)
     client = get_search_client()
     return await client.full_text_search_chunks(
         query=query,
@@ -425,7 +498,6 @@ async def search_documents(
     """
     try:
         client = get_search_client()
-        embed_texts(query)
 
         # Search using the judgments table directly
         query_builder = client.client.table("judgments").select(

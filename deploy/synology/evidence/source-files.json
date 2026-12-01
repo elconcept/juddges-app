@@ -1,0 +1,1370 @@
+[
+  {
+    "dataset": "unified",
+    "config": "pl-court",
+    "path": "data/court-00000.parquet",
+    "size": 1154523860,
+    "lfs_sha256": "31444e17bae9f0769677ad664d1b45ff0bfa83cd400f3c15c2c280cc817cddf2",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 1039941016,
+    "text_col_compressed_bytes": 510356121,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-court",
+    "path": "data/court-00001.parquet",
+    "size": 1135449261,
+    "lfs_sha256": "8f874f8f8343e92f34743747bc9b16d7ffab1cd002a9b86493e3562d4392dd79",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 1015674042,
+    "text_col_compressed_bytes": 504279219,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-court",
+    "path": "data/court-00002.parquet",
+    "size": 1200901136,
+    "lfs_sha256": "1c609ba3d25ea866d33149c2fa45fabb026a9b6094e160eae61fd78898e69b48",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 1078847100,
+    "text_col_compressed_bytes": 536043647,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-court",
+    "path": "data/court-00003.parquet",
+    "size": 1203576480,
+    "lfs_sha256": "58718d0fc651b450652ddbf875d685726a3e8ec7936ae731c96af4f6d4a075a1",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 1084052032,
+    "text_col_compressed_bytes": 538435079,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-court",
+    "path": "data/court-00004.parquet",
+    "size": 1247086071,
+    "lfs_sha256": "a4763908aaa6e7db09e3598546fbc036156c4c6719bf547fd99a18d254e51cc8",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 1129904816,
+    "text_col_compressed_bytes": 560134495,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-court",
+    "path": "data/court-00005.parquet",
+    "size": 1278320555,
+    "lfs_sha256": "0d76f29f686c87ba89c121c38541d6e863af40ad7ceb177a3ab82eb09c63c7fc",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 1161282448,
+    "text_col_compressed_bytes": 574509597,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-court",
+    "path": "data/court-00006.parquet",
+    "size": 1288535599,
+    "lfs_sha256": "cf04cede67de683b0f8ecc00620948ebc98a6c450cc97633b76dd9ea988b4ab6",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 1206004313,
+    "text_col_compressed_bytes": 574345466,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-court",
+    "path": "data/court-00007.parquet",
+    "size": 1527323479,
+    "lfs_sha256": "306540027f594c30e3d3fa71230991f78cbe2c9df067cca2870158ee985e172a",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 1381830092,
+    "text_col_compressed_bytes": 681528826,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-court",
+    "path": "data/court-00008.parquet",
+    "size": 1246089767,
+    "lfs_sha256": "43322bc3f1ee9cadca0d602d152cf13f6aa1051ff87f8f4e79338af4a46e811b",
+    "rows": 37450,
+    "row_group_rows": [
+      37450
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 1134057155,
+    "text_col_compressed_bytes": 557473517,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00000.parquet",
+    "size": 694551359,
+    "lfs_sha256": "5ff276b1e7bd93501e6b2e9b24f515f73a5df95076ca93bb9fb808cde70c6399",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 710431071,
+    "text_col_compressed_bytes": 337001376,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00001.parquet",
+    "size": 699973759,
+    "lfs_sha256": "23d41cce6d493c3ccadf383ca0e10677f69fa830803350063d6834ca97d6d831",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 714840912,
+    "text_col_compressed_bytes": 339509335,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00002.parquet",
+    "size": 696027626,
+    "lfs_sha256": "9a48470de17f7acd427043125d79dd7f94ea0436ea396065a71f6d8934b32461",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 711589116,
+    "text_col_compressed_bytes": 337631460,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00003.parquet",
+    "size": 699039909,
+    "lfs_sha256": "11d07ef0e493391d96e4dd33ebce6681f956f6e20e32eda63dbe6cef8f3af5a7",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 715013584,
+    "text_col_compressed_bytes": 339312181,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00004.parquet",
+    "size": 700192837,
+    "lfs_sha256": "700599e9fe5583bdf8d6c7abf263cd5342eba894914d25818cb407fdc276dce2",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 715580455,
+    "text_col_compressed_bytes": 339606507,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00005.parquet",
+    "size": 693903323,
+    "lfs_sha256": "3104aae6e71880e155b9c2dd68ed9f5b2d54b968f3d5fe01b0f234453ad8507e",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 708940247,
+    "text_col_compressed_bytes": 336572451,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00006.parquet",
+    "size": 697392115,
+    "lfs_sha256": "e67eef444843a1f742c3e665c4c627d3b181672a96f74e06fb6232fab17113a0",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 712786362,
+    "text_col_compressed_bytes": 338300829,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00007.parquet",
+    "size": 697942305,
+    "lfs_sha256": "988976c925e3ef8f71cc678b86c179c9d409a5a20d20a94908e441b004b800f1",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 712933349,
+    "text_col_compressed_bytes": 338513812,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00008.parquet",
+    "size": 698232400,
+    "lfs_sha256": "c2942fa396985db2852d154b8dfdf3b0bee0e592d99b72666fdc1d2e8a8a0cc8",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 713249090,
+    "text_col_compressed_bytes": 338656627,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00009.parquet",
+    "size": 698734102,
+    "lfs_sha256": "a227bc7282ad0838b30f7e0eca20814a091261937a45ab878450e61b20332367",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 713526150,
+    "text_col_compressed_bytes": 338899797,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00010.parquet",
+    "size": 695877355,
+    "lfs_sha256": "223b569bccdc923b3b19af0e9daa161f1b5e0c75d9885baff83518b82d76ba4f",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 711281327,
+    "text_col_compressed_bytes": 337436103,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00011.parquet",
+    "size": 702627527,
+    "lfs_sha256": "3c5cc8aeeb7b1ac6e64ceef756939ece32adbbe1e62856bcc418292897349dea",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 718607436,
+    "text_col_compressed_bytes": 340942108,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00012.parquet",
+    "size": 692931457,
+    "lfs_sha256": "03a297daca541b73278acd09251ab65e562eb2eb5e0845222dc6a56cc23faa8b",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 707749907,
+    "text_col_compressed_bytes": 335767926,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00013.parquet",
+    "size": 697901231,
+    "lfs_sha256": "9a6ea33611e94f6d49fb22df5840b71e4cbfe9668a3fbf931a695e164588e977",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 713724500,
+    "text_col_compressed_bytes": 338721076,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00014.parquet",
+    "size": 690986032,
+    "lfs_sha256": "8eed83b0a155525c6eb49d354fd41564bc49e87ba035d9a04c50b52797462efa",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 705659307,
+    "text_col_compressed_bytes": 334876715,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00015.parquet",
+    "size": 698422317,
+    "lfs_sha256": "e69a92298b16a094e57ac5276af47cfeb3c60e653239fb7e9497ceb7e41d459b",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 714112169,
+    "text_col_compressed_bytes": 338848414,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00016.parquet",
+    "size": 696687591,
+    "lfs_sha256": "4cea04a8707ae4447408a46771f4c01de990696b065be3b1ffb1f5e3fe3eea42",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 712590027,
+    "text_col_compressed_bytes": 338019123,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00017.parquet",
+    "size": 698705960,
+    "lfs_sha256": "d7215c550c945887806ad003b5f2a0c97f0ce60f82efec298279730a3f9e00b9",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 714305235,
+    "text_col_compressed_bytes": 338774576,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00018.parquet",
+    "size": 692954520,
+    "lfs_sha256": "329b3ed0e5abe54f3edcfffdb65d76b6a38b565cac36294d558c25d9dc1772f3",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 708425541,
+    "text_col_compressed_bytes": 336174825,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00019.parquet",
+    "size": 701492328,
+    "lfs_sha256": "60ebfe4d9f1bfa811bdc3990864cca9e30c73aefebb84ec064d7c10084849ce3",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 717233755,
+    "text_col_compressed_bytes": 340336755,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00020.parquet",
+    "size": 702004103,
+    "lfs_sha256": "4526cfad6c8e18a44137cb58d1676a90bf82be3a048a76429a8e8778d364e21b",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 717360404,
+    "text_col_compressed_bytes": 340634695,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00021.parquet",
+    "size": 697076685,
+    "lfs_sha256": "bd00be2d6fb97dec0d66570a91ab1eb65ee908e1e5f8ac1a4210bfb82f5d7e0e",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 712571685,
+    "text_col_compressed_bytes": 338095726,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00022.parquet",
+    "size": 697371746,
+    "lfs_sha256": "81a922ea01dade296bcbbd4ac1e06a9d6d64b8f454afad39b3ee45da8f3f7d13",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 713012192,
+    "text_col_compressed_bytes": 338141247,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00023.parquet",
+    "size": 695676257,
+    "lfs_sha256": "edd1c787e579d294e557066ad03fe2b8e48a0c129f4b1ddd7cd2d2c2d6d25f05",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 710721670,
+    "text_col_compressed_bytes": 337372577,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00024.parquet",
+    "size": 695766475,
+    "lfs_sha256": "d0de6852ac7f5d6974f22893cc1dfb77e570a57f8a15dbb8c0a8290c9c193879",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 710330324,
+    "text_col_compressed_bytes": 337255473,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00025.parquet",
+    "size": 695846268,
+    "lfs_sha256": "d9b4d166ba21f7c9f591f8c6eebdec587c7f44c1c77f27f55bf84ca811503bf2",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 710953643,
+    "text_col_compressed_bytes": 337638538,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00026.parquet",
+    "size": 700338673,
+    "lfs_sha256": "a3f07d2d4578a4279fcb33e0735ac53a7ba9adcdc19f3df6678fb2d90a54d0bd",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 715299274,
+    "text_col_compressed_bytes": 339718282,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00027.parquet",
+    "size": 695514283,
+    "lfs_sha256": "c99920c64a73bc2b421e80700508ed0b1590de624322a18c9a1ca63db306f64e",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 710536197,
+    "text_col_compressed_bytes": 337202825,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00028.parquet",
+    "size": 701690820,
+    "lfs_sha256": "3bf96fe5d2a646b27ce2d4e846e8f7a267197b09eb72426c80fb7d2acbdeaabe",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 717113728,
+    "text_col_compressed_bytes": 340356580,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00029.parquet",
+    "size": 693827868,
+    "lfs_sha256": "94dcb6d7a21ae5900fefb33efe9e3cb3af49e865e0dc7bde7024d7fa658dae22",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 709073911,
+    "text_col_compressed_bytes": 336409962,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00030.parquet",
+    "size": 694740663,
+    "lfs_sha256": "08568e8b5f0880ca644dbfcc03f37e5fafa63c25ebe7dcb6264c85fb6c132fca",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 710309901,
+    "text_col_compressed_bytes": 336927519,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00031.parquet",
+    "size": 698148684,
+    "lfs_sha256": "886aecdd5ff12ce41a0db52d8b298ac9e53e40e5d12b9c281f43024acd33c07c",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 713843176,
+    "text_col_compressed_bytes": 338786001,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00032.parquet",
+    "size": 699426942,
+    "lfs_sha256": "b1f265a1765cec3c2c0c4c945f7329697d80f29f96d57cdae610714586a4b1ad",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 715310603,
+    "text_col_compressed_bytes": 339422564,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00033.parquet",
+    "size": 721125344,
+    "lfs_sha256": "55eb684e2304b57819ee3cb22ae0e404c57d0e7d2bfcd6a8535aaf7ec192b402",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 740658211,
+    "text_col_compressed_bytes": 350602918,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00034.parquet",
+    "size": 699433405,
+    "lfs_sha256": "e3513321ce0457a5090262f40959dd0c7b420a1cfa8279d27f7d668bd437dde4",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 715301711,
+    "text_col_compressed_bytes": 339498289,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00035.parquet",
+    "size": 763794560,
+    "lfs_sha256": "103dcce0121ffd8804cba2bf218a5952291fcf3bd7aa74cdde1d054256e6fe5f",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 789330890,
+    "text_col_compressed_bytes": 372858511,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00036.parquet",
+    "size": 764147366,
+    "lfs_sha256": "82a777ecc85f9875613ae3fe450538479efb798e27e65d2dd8db1476bd0a501b",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 789653938,
+    "text_col_compressed_bytes": 372930835,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00037.parquet",
+    "size": 761001040,
+    "lfs_sha256": "f5082d33129d5247ac0b0845a93c31c3cb5272ed4be0c4cc7ef11a2cf88bad9a",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 787172455,
+    "text_col_compressed_bytes": 371553754,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00038.parquet",
+    "size": 770694020,
+    "lfs_sha256": "673de6776d3dea944ade5b904a3b79488d77f195c739d393c2ee660e458d6168",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 797162798,
+    "text_col_compressed_bytes": 376235563,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00039.parquet",
+    "size": 762687271,
+    "lfs_sha256": "abc2dd49578cf047300af899121ce05df95d8d24072b42fc532bd35f1033c5ba",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 788836623,
+    "text_col_compressed_bytes": 372386766,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00040.parquet",
+    "size": 685868240,
+    "lfs_sha256": "225fdba13100f0b08de97c8c96a572627c49cffa3161dcca3d03b3ecbdddadae",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 701725155,
+    "text_col_compressed_bytes": 332806785,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00041.parquet",
+    "size": 702153475,
+    "lfs_sha256": "d782739660b1f259fa941a5b62253db842f471bf6d4a9f736e032a59a6a295aa",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 718150474,
+    "text_col_compressed_bytes": 340685331,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00042.parquet",
+    "size": 694514977,
+    "lfs_sha256": "ebb87e82b2acc24f30f19a28ff211186dd53e627f20703839489c563b90a6e4c",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 709849748,
+    "text_col_compressed_bytes": 336852661,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00043.parquet",
+    "size": 698392746,
+    "lfs_sha256": "703b7ab313dc88ca65593512a1ba71f31454f3f0056d464b03222e7dc15efe26",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 713795271,
+    "text_col_compressed_bytes": 338915210,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00044.parquet",
+    "size": 702687568,
+    "lfs_sha256": "8cb0721d00c2ef41e50c59b4b605c1764d7c8141304db465a77041b446cb3ef1",
+    "rows": 50000,
+    "row_group_rows": [
+      50000
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 717678329,
+    "text_col_compressed_bytes": 340900855,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "unified",
+    "config": "pl-nsa",
+    "path": "data/nsa-00045.parquet",
+    "size": 62902805,
+    "lfs_sha256": "ef5a951440841b026d5cd184c0e58bb55e1eabd4868594f04fc32172096cf10d",
+    "rows": 4392,
+    "row_group_rows": [
+      4392
+    ],
+    "text_column": "full_text",
+    "text_col_encoded_uncompressed_bytes": 63958314,
+    "text_col_compressed_bytes": 30400189,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": false,
+    "dataset_id": "JuDDGES/juddges-pl",
+    "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_00.parquet",
+    "size": 450176087,
+    "lfs_sha256": "32f10be3553d3a460e09b76230a15f671d68dfbda3998c1a8b0216be110b7941",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 547566101,
+    "text_col_compressed_bytes": 168764580,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_01.parquet",
+    "size": 446449030,
+    "lfs_sha256": "62c192a0f40d193f1206eca2868a8e5a4ccd14a960fe0eb7457e2c42484ab7f0",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 534699240,
+    "text_col_compressed_bytes": 166486165,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_02.parquet",
+    "size": 429575616,
+    "lfs_sha256": "2d924d4e59aa832ae392149181388f91df72a12b3df0303ba6b7cefbd6bcddec",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 518080284,
+    "text_col_compressed_bytes": 161521110,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_03.parquet",
+    "size": 454362222,
+    "lfs_sha256": "84a000fbf43929cb223ff898fba5c88beec98bc737b7b315fa3633c821215e20",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 538148834,
+    "text_col_compressed_bytes": 169758633,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_04.parquet",
+    "size": 479407361,
+    "lfs_sha256": "d9647d72318ad23b88539597536e1cde13eb47a06abf866f31c390b2713b8629",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 562383533,
+    "text_col_compressed_bytes": 179776635,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_05.parquet",
+    "size": 476495640,
+    "lfs_sha256": "06702a553d4d9d838be67724b137020f0766d7cb3d169d3075db9d3f79ee466c",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 562342703,
+    "text_col_compressed_bytes": 179200724,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_06.parquet",
+    "size": 466816613,
+    "lfs_sha256": "04a7089da7e63e42799f2f8e42533f47b128945c2bcb563a1db72f95da0f0774",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 565682868,
+    "text_col_compressed_bytes": 180790706,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_07.parquet",
+    "size": 467804636,
+    "lfs_sha256": "38412117b6cf1e2789d454fbaee02597708aaf33ff47d4c0490af9860fccb99d",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 569065795,
+    "text_col_compressed_bytes": 180777298,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_08.parquet",
+    "size": 502805027,
+    "lfs_sha256": "d7195d4c57d176ec03623a1b4e7d91d2ad2791b1be9e36dfc5dcf2107d1b4d62",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 596084987,
+    "text_col_compressed_bytes": 190367559,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_09.parquet",
+    "size": 492124212,
+    "lfs_sha256": "8e4fe579f6d399bb01702c36691066afb8f196ff152d5ad531e23fa061a37f04",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 585575190,
+    "text_col_compressed_bytes": 185647863,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_10.parquet",
+    "size": 507350492,
+    "lfs_sha256": "e98a837b7ba2971ee9e72b299a1f85cb45ad69d5e23da5ec0390b0d4128b414d",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 605049181,
+    "text_col_compressed_bytes": 191387062,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_11.parquet",
+    "size": 507258914,
+    "lfs_sha256": "409bfba3afe669710d648711631d95aa1e6476c02504f21b45434a3343b172b2",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 604251473,
+    "text_col_compressed_bytes": 193041761,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_12.parquet",
+    "size": 574200648,
+    "lfs_sha256": "3b9d9b71418a0930b1e2fe82cbdcc9d66c1ed5bf65e7e02bca0865fb97029edf",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 657565016,
+    "text_col_compressed_bytes": 219965953,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_13.parquet",
+    "size": 563853092,
+    "lfs_sha256": "86e0815a5fc3c4c616d31b1b8badf97a8ae1d5823fde00cfb20f81315f5be66b",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 651528075,
+    "text_col_compressed_bytes": 205160163,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_14.parquet",
+    "size": 620578864,
+    "lfs_sha256": "4baa504dc5c1cf590383ec55025921deeddd46974bef0deecf73f0f06f30ec7c",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 691831997,
+    "text_col_compressed_bytes": 219655271,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_15.parquet",
+    "size": 734453021,
+    "lfs_sha256": "05c01935cf67fe4bdb621b16b0f34da3c0c2e1e135a03f36f2a906e795d97a85",
+    "rows": 25000,
+    "row_group_rows": [
+      25000
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 794581044,
+    "text_col_compressed_bytes": 254731214,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  },
+  {
+    "dataset": "raw",
+    "config": "raw",
+    "path": "data/raw_16.parquet",
+    "size": 222391816,
+    "lfs_sha256": "5271abeaef677928a14ba8a44f5672508741435cae6d98c443c2dd60ef7d0092",
+    "rows": 8423,
+    "row_group_rows": [
+      8423
+    ],
+    "text_column": "text",
+    "text_col_encoded_uncompressed_bytes": 244928346,
+    "text_col_compressed_bytes": 77931353,
+    "text_nulls": 0,
+    "text_cols_have_page_offset_index": true,
+    "dataset_id": "JuDDGES/pl-court-raw-enriched",
+    "revision": "42b5d59239213add763bf24c785ce5f393819347",
+    "split": "train"
+  }
+]

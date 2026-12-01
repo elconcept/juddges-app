@@ -45,6 +45,9 @@ class EmbeddingGenerator:
         batch_size: int = DEFAULT_BATCH_SIZE,
         dry_run: bool = False,
     ):
+        from app.ingestion import require_legacy_ingestion
+
+        require_legacy_ingestion()
         self.supabase = supabase_client
         self.provider = get_embedding_provider()
         self.batch_size = batch_size

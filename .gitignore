@@ -247,3 +247,6 @@ ds-bundle/
 .design-sync/node_modules
 frontend/.ds-pkg/
 .design-sync/shims/*.d.ts
+
+# Paid Map bytes awaiting Release publication or Actions recovery
+/corpus-handoff/

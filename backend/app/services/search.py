@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 import httpx
 from juddges_search.embeddings import embed_texts
+from juddges_search.vertex_embeddings import embedding_profile
 from loguru import logger
 from pydantic import BaseModel, Field
 
@@ -734,6 +735,10 @@ class MeiliSearchService:
         }
         if filters:
             payload["filter"] = filters
+
+        if embedding_profile() == "vertex":
+            # Corpus vectors live in PostgreSQL. Meili supplies keyword results only.
+            semantic_ratio = 0
 
         if semantic_ratio > 0 and query.strip() and semantic_ratio < 1.0:
             return await self._fused_hybrid_search(

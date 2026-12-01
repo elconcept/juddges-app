@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import re
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
+from juddges_search.llms import get_default_llm
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
+
+if TYPE_CHECKING:
+    from langchain_core.language_models import BaseChatModel
 
 AllowedJurisdiction = Literal["PL", "UK"]
 
@@ -128,22 +131,11 @@ Return JSON following the schema exactly.""",
 
 
 def create_query_analysis_chain(
-    llm: ChatOpenAI | None = None,
+    llm: BaseChatModel | None = None,
 ):
     """Create query analysis chain with structured output."""
     if llm is None:
-        # GPT-5 is a reasoning model by default; without reasoning_effort
-        # it consumes the entire completion budget on hidden reasoning tokens,
-        # leaving nothing for the structured output (observed 500/500 reasoning
-        # with a "length limit reached" parse error). For query planning we
-        # don't need deep thinking — "minimal" keeps it close to the old
-        # gpt-4o-mini latency (~2-3s vs 5-6s).
-        # max_completion_tokens > reasoning + JSON output size; 2000 is safe.
-        llm = ChatOpenAI(
-            model="gpt-5-mini",
-            max_completion_tokens=2000,
-            reasoning_effort="minimal",
-        )
+        llm = get_default_llm(use_mini_model=True, max_completion_tokens=2000)
 
     model = llm.with_structured_output(QueryAnalysisResult)
     return QUERY_ANALYSIS_PROMPT | model
@@ -151,7 +143,7 @@ def create_query_analysis_chain(
 
 async def analyze_query(
     query: str,
-    llm: ChatOpenAI | None = None,
+    llm: BaseChatModel | None = None,
 ) -> QueryAnalysisResult:
     """Analyze a user query into semantic/keyword rewrites plus inferred filters."""
     chain = create_query_analysis_chain(llm)
@@ -384,7 +376,7 @@ def analyze_query_heuristic(query: str) -> QueryAnalysisResult:
 
 async def analyze_query_with_fallback(
     query: str,
-    llm: ChatOpenAI | None = None,
+    llm: BaseChatModel | None = None,
 ) -> tuple[QueryAnalysisResult, Literal["llm", "heuristic"], str | None]:
     """Analyze query with LLM first; fall back to heuristic analysis on error."""
     try:

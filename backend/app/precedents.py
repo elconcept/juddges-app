@@ -5,9 +5,11 @@ AI-powered system to find relevant precedent cases based on fact patterns
 and legal issues. Uses semantic similarity and legal reasoning to rank results.
 """
 
+import asyncio
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
+from juddges_search.corpus_profile import full_corpus, require_ready_corpus
 from juddges_search.db.supabase_db import get_vector_db
 from juddges_search.llms import get_default_llm
 from langchain_core.output_parsers import JsonOutputParser
@@ -656,6 +658,8 @@ async def find_precedents(
                 update={"document_id": resolved_case.document_id}
             )
 
+    if full_corpus():
+        await asyncio.to_thread(require_ready_corpus)
     search_text = await _build_search_text(effective_request)
     enhanced_text, _ = await _enhance_query(search_text)
     enhanced_query = enhanced_text if enhanced_text != search_text else None

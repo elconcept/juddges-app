@@ -64,24 +64,4 @@ def reciprocal_rank_fusion(result_lists: list[list[DocumentChunk]], k: int = 60)
     sorted_chunks = sorted(chunk_key_to_info.values(), key=lambda x: x["rrf_score"], reverse=True)
 
     # Update confidence_score to RRF score for final chunks
-    fused_chunks = []
-    for item in sorted_chunks:
-        chunk = item["chunk"]
-        # Create a copy with RRF score as confidence_score
-        # This preserves all other chunk properties
-        fused_chunk = DocumentChunk(
-            document_id=chunk.document_id,
-            chunk_id=chunk.chunk_id,
-            chunk_text=chunk.chunk_text,
-            document_type=chunk.document_type,
-            language=chunk.language,
-            position=chunk.position,
-            confidence_score=item["rrf_score"],  # Use RRF score
-            parent_segment_id=chunk.parent_segment_id,
-            segment_type=chunk.segment_type,
-            cited_references=chunk.cited_references,
-            tags=chunk.tags,
-        )
-        fused_chunks.append(fused_chunk)
-
-    return fused_chunks
+    return [item["chunk"].model_copy(update={"confidence_score": item["rrf_score"]}) for item in sorted_chunks]

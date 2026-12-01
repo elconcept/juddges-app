@@ -138,7 +138,9 @@ async def create_reasoning_line(
     try:
         from app.judgments_pkg.utils import generate_embedding
 
-        legal_question_embedding = await generate_embedding(body.legal_question)
+        legal_question_embedding = await generate_embedding(
+            body.legal_question, document=True
+        )
     except Exception as e:
         logger.warning(f"Could not embed legal question for new reasoning line: {e}")
 

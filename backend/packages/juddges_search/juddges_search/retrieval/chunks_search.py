@@ -4,6 +4,7 @@ from loguru import logger
 from termcolor import colored
 
 from juddges_search.chains.models import DocumentRetrieval, QuestionDict
+from juddges_search.corpus_profile import CorpusProfileError
 from juddges_search.dict_utils import get_leaf_values
 from juddges_search.retrieval.supabase_search import (
     search_chunks,
@@ -116,6 +117,8 @@ async def prepare_retriever(input: "DocumentRetrieval | dict"):
 
         failures = [result for result in all_results_lists if isinstance(result, BaseException)]
         for failure in failures:
+            if isinstance(failure, CorpusProfileError):
+                raise failure
             logger.opt(exception=failure).error(f"Chunk search failed, continuing with remaining results: {failure}")
         # With every search failed there is nothing to answer from; surface the
         # error instead of returning an empty list that looks like "no matches".

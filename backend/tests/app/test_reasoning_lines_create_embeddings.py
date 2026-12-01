@@ -117,7 +117,8 @@ def test_create_computes_centroid_from_string_embeddings(
     db = _RecordingDb()
     monkeypatch.setattr("app.reasoning_lines.crud.get_vector_db", lambda: db)
 
-    async def _embed(_text: str) -> list[float]:
+    async def _embed(_text: str, *, document: bool = False) -> list[float]:
+        assert document
         return [0.9, 0.1, 0.0]
 
     monkeypatch.setattr("app.judgments_pkg.utils.generate_embedding", _embed)
@@ -155,7 +156,8 @@ def test_create_still_succeeds_when_question_embedding_fails(
     db = _RecordingDb()
     monkeypatch.setattr("app.reasoning_lines.crud.get_vector_db", lambda: db)
 
-    async def _embed(_text: str) -> list[float]:
+    async def _embed(_text: str, *, document: bool = False) -> list[float]:
+        assert document
         raise RuntimeError("embedding provider down")
 
     monkeypatch.setattr("app.judgments_pkg.utils.generate_embedding", _embed)

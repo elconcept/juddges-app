@@ -5,6 +5,12 @@ from typing import Any, ClassVar, Literal
 
 from juddges_search.chains.models import QuestionDict
 from juddges_search.info_extraction.extractor import InformationExtractor
+from juddges_search.llms import (
+    GEMINI_FLASH_LITE,
+    GPT_5_mini,
+    llm_provider,
+    vertex_generation_options,
+)
 from juddges_search.models import DocumentChunk, LegalDocument, LegalDocumentMetadata
 from juddges_search.retrieval.config import (
     MAX_INVALID_UUIDS_TO_SHOW,
@@ -253,6 +259,15 @@ class BulkExtractionResponse(BaseModel):
     message: str | None = None
 
 
+ExtractionModelName = Literal[
+    "gpt-5-nano", "gpt-5-mini", "gpt-5", "gemini-3.1-flash-lite"
+]
+
+
+def default_extraction_model() -> ExtractionModelName:
+    return GEMINI_FLASH_LITE if llm_provider() == "vertex" else GPT_5_mini
+
+
 class DocumentExtractionRequest(SimpleExtractionRequest):
     SCHEMA_REQUIRED_FIELDS: ClassVar[list[str]] = [
         "type",
@@ -264,12 +279,8 @@ class DocumentExtractionRequest(SimpleExtractionRequest):
         None, description="Schema to use for extraction"
     )
     prompt_id: str = Field(description="ID of the prompt to use for extraction")
-    llm_name: Literal[
-        "gpt-5-nano",
-        "gpt-5-mini",
-        "gpt-5",
-    ] = Field(
-        "gpt-5-mini",
+    llm_name: ExtractionModelName = Field(
+        default_factory=default_extraction_model,
         description="Name of the LLM to use for extraction",
     )
     language: Literal["pl", "en"] = Field(
@@ -278,8 +289,15 @@ class DocumentExtractionRequest(SimpleExtractionRequest):
     )
     llm_kwargs: dict[str, Any] = Field(
         default_factory=dict,
-        description="Keyword arguments to pass to the LLM (to disable thinking in gemini pass llm_kwargs): {'extra_body': {'thinking': {'budget_tokens': 0}}})",
+        description="Model generation settings. Gemini accepts temperature, thinking_level, include_thoughts, top_p, top_k, max_output_tokens, timeout and max_retries.",
     )
+
+    @field_validator("llm_kwargs")
+    @classmethod
+    def validate_generation_settings(cls, options: dict[str, Any]) -> dict[str, Any]:
+        if llm_provider() == "vertex":
+            vertex_generation_options(options)
+        return options
 
     @field_validator("schema_id")
     @classmethod
@@ -329,8 +347,8 @@ class BaseSchemaExtractionRequest(BaseModel):
         default=None,
         description="Additional extraction instructions",
     )
-    llm_name: Literal["gpt-5-nano", "gpt-5-mini", "gpt-5"] = Field(
-        default="gpt-5-mini",
+    llm_name: ExtractionModelName = Field(
+        default_factory=default_extraction_model,
         description="LLM model to use for extraction",
     )
 

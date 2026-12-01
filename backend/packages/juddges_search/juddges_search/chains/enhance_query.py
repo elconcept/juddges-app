@@ -1,7 +1,7 @@
 from operator import itemgetter
 
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.runnables import RunnableLambda
+from langchain_core.output_parsers import StrOutputParser
 
 from juddges_search.chains.callbacks import callbacks
 from juddges_search.llms import get_default_llm
@@ -30,8 +30,5 @@ enhance_query_prompt = ChatPromptTemplate.from_template(
 )
 
 enhance_query_chain = (
-    {"query": itemgetter("query")}
-    | enhance_query_prompt
-    | model_mini
-    | RunnableLambda(lambda x: x.content)  # Extract just the string content
+    {"query": itemgetter("query")} | enhance_query_prompt | model_mini | StrOutputParser()
 ).with_config(run_name="juddges_query_enhancement_chain", callbacks=callbacks)

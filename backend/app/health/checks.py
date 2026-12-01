@@ -9,6 +9,8 @@ from urllib.parse import urlsplit
 import httpx
 import redis.asyncio as aioredis
 from celery import Celery
+from google.genai.errors import APIError
+from juddges_search.llms import get_default_llm, llm_provider
 from loguru import logger
 from psycopg_pool import AsyncConnectionPool
 
@@ -685,18 +687,41 @@ async def _probe_llm_and_cache(timeout: float) -> ServiceHealth:
     ttl = _llm_health_ttl_seconds()
     now = time.monotonic()
     start_time = time.time()
-    targets = _llm_targets()
-    api_key = os.getenv("OPENAI_API_KEY") or None
-
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        probes = await asyncio.gather(
-            *(
-                _probe_llm_target(client, name, base_url, api_key)
-                for name, base_url in targets.items()
+    if llm_provider() == "vertex":
+        # Read publisher-model metadata. This sends no generation or embedding request.
+        probe = {"endpoint": "Vertex AI"}
+        try:
+            async with asyncio.timeout(timeout):
+                llm = await asyncio.to_thread(get_default_llm, False)
+                await llm.client.aio.models.get(
+                    model=llm.model,
+                    config={"http_options": {"timeout": int(1000 * timeout)}},
+                )
+            probe.update(
+                status=ServiceStatus.HEALTHY.value, detail="model metadata accessible"
             )
-        )
+        except APIError as exc:
+            status = (
+                ServiceStatus.DEGRADED if exc.code == 429 else ServiceStatus.UNHEALTHY
+            )
+            probe.update(status=status.value, detail=f"Vertex HTTP {exc.code}")
+        except Exception as exc:
+            probe.update(
+                status=ServiceStatus.UNHEALTHY.value, detail=type(exc).__name__
+            )
+        results = {"vertex": probe}
+    else:
+        targets = _llm_targets()
+        api_key = os.getenv("OPENAI_API_KEY") or None
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            probes = await asyncio.gather(
+                *(
+                    _probe_llm_target(client, name, base_url, api_key)
+                    for name, base_url in targets.items()
+                )
+            )
+        results = dict(zip(targets, probes, strict=True))
     response_time = (time.time() - start_time) * 1000
-    results = dict(zip(targets, probes, strict=True))
 
     worst = max(
         (ServiceStatus(r["status"]) for r in results.values()),

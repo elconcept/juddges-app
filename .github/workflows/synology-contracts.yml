@@ -1,0 +1,61 @@
+name: Synology corpus contracts
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'scripts/corpus/**'
+      - 'supabase/migrations/**'
+      - 'deploy/synology/**'
+      - 'tests/deployment/**'
+      - '.github/workflows/synology-contracts.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.2-pg16-bookworm@sha256:00ba258a66dac104fd5171074a0084462a64a1369d8513f3d0a634e2f24d15bc
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      # This dedicated throwaway server is never the application's DATABASE_URL.
+      JUDDGES_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      PYTHONPATH: .:backend
+      LITELLM_LOCAL_MODEL_COST_MAP: 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: '0.13.1'
+          enable-cache: true
+          cache-dependency-glob: |
+            backend/uv.lock
+            scripts/corpus/requirements-load.txt
+      - name: Install the SQL client and gateway for wire-level tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client nginx
+      - name: Verify preparation, budget gates and checkpoint recovery without inference
+        run: >-
+          uv run --project backend --locked --with-requirements scripts/corpus/requirements-load.txt
+          python -m unittest discover -s scripts/corpus/tests
+      - name: Verify physical vectors, runtime RAG, binary COPY and resumable maintenance
+        run: >-
+          uv run --project backend --locked --with-requirements scripts/corpus/requirements-load.txt
+          python -m pytest tests/deployment -q --tb=short

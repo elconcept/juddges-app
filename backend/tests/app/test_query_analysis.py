@@ -607,7 +607,7 @@ class TestCreateQueryAnalysisChain:
     """Test chain factory construction."""
 
     def test_creates_chain_with_default_llm(self):
-        with patch("app.query_analysis.ChatOpenAI") as mock_cls:
+        with patch("app.query_analysis.get_default_llm") as mock_cls:
             mock_instance = MagicMock()
             mock_instance.with_structured_output = MagicMock(return_value=MagicMock())
             mock_cls.return_value = mock_instance
@@ -615,9 +615,8 @@ class TestCreateQueryAnalysisChain:
             chain = create_query_analysis_chain()
             assert chain is not None
             mock_cls.assert_called_once_with(
-                model="gpt-5-mini",
+                use_mini_model=True,
                 max_completion_tokens=2000,
-                reasoning_effort="minimal",
             )
 
     def test_creates_chain_with_provided_llm(self):

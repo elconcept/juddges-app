@@ -1,0 +1,3 @@
+services:
+  juddges-gateway:
+    ports: ["127.0.0.1:31318:8080"]

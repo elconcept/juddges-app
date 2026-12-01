@@ -7,6 +7,7 @@ from juddges_search.chains.models import (
     DocumentRetrievalInput,
 )
 from juddges_search.chains.rewrite_queries import search_query_generation
+from juddges_search.corpus_profile import require_ready_corpus
 from juddges_search.retrieval.chunks_search import prepare_retriever
 from juddges_search.settings import DEFAULT_MAX_RESULTS
 from juddges_search.utils import sync_wrapper
@@ -54,6 +55,7 @@ def get_question(input):
     Extract question from input.
     Input can be either a dict or a Pydantic model (DocumentRetrievalInput).
     """
+    require_ready_corpus()
     if isinstance(input, dict):
         return input["question"]
     else:

@@ -25,7 +25,12 @@ import os
 from functools import lru_cache
 from typing import Any
 
+import google.auth
+from langchain_core.language_models import BaseChatModel
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
+
+from .vertex_embeddings import CLOUD_SCOPE, vertex_location, vertex_project
 
 # Backward-compat aliases (imports in other files). All point at GPT-5 now;
 # names kept to avoid churning every import site in one go.
@@ -40,8 +45,18 @@ GPT_5 = "gpt-5"
 # main model: chat answers and extraction. The mini model stays on GPT-5 mini.
 GPT_6_2_SOL = "gpt-6.2-sol"
 
-LLM_NAME = os.getenv("LLM_NAME") or GPT_6_2_SOL
-LLM_MINI_NAME = os.getenv("LLM_MINI_NAME") or GPT_5_mini
+GEMINI_FLASH_LITE = "gemini-3.1-flash-lite"
+
+
+def llm_provider() -> str:
+    provider = os.getenv("LLM_PROVIDER", "openai")
+    if provider not in ("openai", "vertex"):
+        raise ValueError("LLM_PROVIDER must be openai or vertex")
+    return provider
+
+
+LLM_NAME = os.getenv("LLM_NAME") or (GEMINI_FLASH_LITE if llm_provider() == "vertex" else GPT_6_2_SOL)
+LLM_MINI_NAME = os.getenv("LLM_MINI_NAME") or (GEMINI_FLASH_LITE if llm_provider() == "vertex" else GPT_5_mini)
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", default=None)
 
 # Operational defaults. Override via env vars for one-off tuning without
@@ -100,7 +115,73 @@ def _freeze_kwargs(kwargs: dict[str, Any]) -> tuple[tuple[str, Any], ...]:
     return tuple(sorted(kwargs.items()))
 
 
-def get_default_llm(use_mini_model: bool, **kwargs: Any) -> ChatOpenAI:
+@lru_cache(maxsize=32)
+def _build_vertex(name: str, project: str, location: str, options: tuple[tuple[str, Any], ...]):
+    credentials, _ = google.auth.default(scopes=[CLOUD_SCOPE])
+    return ChatGoogleGenerativeAI(
+        model=name,
+        vertexai=True,
+        project=project,
+        location=location,
+        credentials=credentials,
+        **dict(options),
+    )
+
+
+def vertex_generation_options(kwargs: dict[str, Any]) -> dict[str, Any]:
+    options = dict(kwargs)
+    if options.get("base_url") is None:
+        options.pop("base_url", None)
+    for alias, native in (("max_completion_tokens", "max_output_tokens"), ("request_timeout", "timeout")):
+        if alias in options:
+            if native in options:
+                raise ValueError(f"Specify only one of {alias} or {native}")
+            options[native] = options.pop(alias)
+    allowed = {
+        "max_output_tokens",
+        "timeout",
+        "max_retries",
+        "temperature",
+        "top_p",
+        "top_k",
+        "thinking_level",
+        "include_thoughts",
+    }
+    unsupported = set(options) - allowed
+    if unsupported:
+        raise ValueError(f"Unsupported Gemini generation settings: {', '.join(sorted(unsupported))}")
+    retries = options.get("max_retries", DEFAULT_MAX_RETRIES)
+    if type(retries) is not int or retries < 0:
+        raise ValueError("max_retries must be a nonnegative integer")
+    if any(isinstance(v, (dict, list, set)) for v in options.values()):
+        raise ValueError("Gemini generation settings must be scalar")
+    options.setdefault("max_output_tokens", DEFAULT_MAX_COMPLETION_TOKENS)
+    options.setdefault("timeout", DEFAULT_REQUEST_TIMEOUT)
+    # Google counts total attempts; the API accepts retries after the first.
+    options["max_retries"] = 1 + retries
+    return options
+
+
+def _vertex_llm(name: str | None, mini: bool, kwargs: dict[str, Any]) -> ChatGoogleGenerativeAI:
+    # Existing UI jobs store GPT tier names. Route them to the deployment's
+    # selected Gemini tiers, including jobs persisted before deployment.
+    if name in (GPT_5_nano, GPT_5_mini):
+        mini = True
+    default = os.getenv("LLM_MINI_NAME" if mini else "LLM_NAME") or GEMINI_FLASH_LITE
+    model = name if name and name.startswith("gemini-") else default
+    if not model.startswith("gemini-"):
+        raise ValueError("Set LLM_NAME and LLM_MINI_NAME to Gemini models for Vertex")
+    return _build_vertex(
+        model,
+        vertex_project(),
+        vertex_location("VERTEX_CHAT_LOCATION", "global"),
+        _freeze_kwargs(vertex_generation_options(kwargs)),
+    )
+
+
+def get_default_llm(use_mini_model: bool = False, **kwargs: Any) -> BaseChatModel:
+    if llm_provider() == "vertex":
+        return _vertex_llm(None, use_mini_model, kwargs)
     llm_name = LLM_MINI_NAME if use_mini_model else LLM_NAME
     resolved = {"model": llm_name, "base_url": LLM_BASE_URL, **_apply_defaults(kwargs, llm_name)}
     try:
@@ -110,7 +191,9 @@ def get_default_llm(use_mini_model: bool, **kwargs: Any) -> ChatOpenAI:
         return ChatOpenAI(**resolved)
 
 
-def get_llm(name: str | None = None, **kwargs: Any) -> ChatOpenAI:
+def get_llm(name: str | None = None, **kwargs: Any) -> BaseChatModel:
+    if llm_provider() == "vertex":
+        return _vertex_llm(name, False, kwargs)
     if name is None:
         name = LLM_NAME
     resolved = {"model": name, **_apply_defaults(kwargs, name)}

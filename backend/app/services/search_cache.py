@@ -32,6 +32,7 @@ import hashlib
 import json
 import os
 
+from juddges_search.corpus_profile import full_corpus
 from loguru import logger
 
 from app.config import settings
@@ -72,7 +73,12 @@ _RES_PREFIX = "search:res:"
 
 def _cache_enabled() -> bool:
     """Return True only when Redis import succeeded, client exists, and caching is on."""
-    return _REDIS_OK and settings.SEARCH_CACHE_ENABLED and _redis_client is not None
+    return (
+        not full_corpus()
+        and _REDIS_OK
+        and settings.SEARCH_CACHE_ENABLED
+        and _redis_client is not None
+    )
 
 
 def _embedding_key(text: str) -> str:

@@ -11,6 +11,12 @@ from juddges_mcp.http import mcp_mount
 from juddges_search.chains.chat import chat_chain
 from juddges_search.chains.enhance_query import enhance_query_chain
 from juddges_search.chains.qa import chain
+from juddges_search.llms import llm_provider
+from juddges_search.vertex_embeddings import (
+    embedding_profile,
+    vertex_location,
+    vertex_project,
+)
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langserve import add_routes
@@ -95,10 +101,18 @@ def validate_environment_variables():
     """
     required_vars = {
         "BACKEND_API_KEY": "API key for backend authentication",
-        "OPENAI_API_KEY": "OpenAI API key for LLM operations",
         "SUPABASE_URL": "Supabase project URL (for database and vector search)",
         "SUPABASE_SERVICE_ROLE_KEY": "Supabase service role key (for database operations)",
     }
+
+    if llm_provider() == "openai":
+        required_vars["OPENAI_API_KEY"] = "OpenAI API key for LLM operations"
+    if embedding_profile() == "vertex":
+        vertex_project()
+        vertex_location("GCP_LOCATION")
+    if llm_provider() == "vertex":
+        vertex_project()
+        vertex_location("VERTEX_CHAT_LOCATION", "global")
 
     # Genuinely optional everywhere — absence is fine in dev and prod.
     optional_vars = {

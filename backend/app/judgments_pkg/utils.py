@@ -1,17 +1,18 @@
 """Shared utilities: embedding generation, language detection, caching, normalization."""
 
 import asyncio
-import os
 import re
 from datetime import UTC, datetime
 from typing import Any
 
+from juddges_search.corpus_profile import full_corpus, require_ready_corpus
 from juddges_search.db.supabase_db import get_vector_db
+from juddges_search.embeddings import EMBEDDING_DIMENSION
 from loguru import logger
 
 from app.config import settings
 
-JUDGMENTS_EMBEDDING_DIMENSION = int(os.getenv("EMBEDDING_DIMENSION", "1024"))
+JUDGMENTS_EMBEDDING_DIMENSION = EMBEDDING_DIMENSION
 
 # Cache for document IDs with configurable TTL
 _document_ids_cache: dict[str, Any] = {
@@ -20,7 +21,7 @@ _document_ids_cache: dict[str, Any] = {
 _cache_lock = asyncio.Lock()
 
 
-async def generate_embedding(text: str) -> list[float]:
+async def generate_embedding(text: str, *, document: bool = False) -> list[float]:
     """Generate embedding for text using the active embedding provider.
 
     Uses the configured embedding provider (OpenAI, Cohere, TEI, local)
@@ -37,15 +38,23 @@ async def generate_embedding(text: str) -> list[float]:
     from app import embedding_cache
     from app.embedding_providers import get_default_model_id, get_embedding_provider
 
+    if full_corpus():
+        await asyncio.to_thread(require_ready_corpus)
     provider = get_embedding_provider()
     model_id = get_default_model_id()
+    if document:
+        model_id += ":document"
     dimensions = provider.config.dimensions
 
     cached = await embedding_cache.get(model_id, text, dimensions)
     if cached is not None:
         return cached
 
-    vec = await provider.embed_text(text)
+    vec = (
+        (await provider.embed_documents([text]))[0]
+        if document
+        else await provider.embed_text(text)
+    )
     await embedding_cache.set(model_id, text, dimensions, vec)
     return vec
 

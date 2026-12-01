@@ -1,0 +1,6 @@
+# Python 3.12. No Vertex/Google/HuggingFace/model dependencies on the Load runner.
+pyarrow==26.0.1
+numpy==2.5.1
+psycopg[binary]==3.3.6
+pgvector==0.4.2
+httpx==0.28.1

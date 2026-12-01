@@ -1,0 +1,74 @@
+{
+  "raw": {
+    "total": 408423,
+    "unique": 408423,
+    "empty_or_null": 0,
+    "rows_repeating_id": 0,
+    "ids_repeated": 0
+  },
+  "court": {
+    "total": 437450,
+    "unique": 437450,
+    "empty_or_null": 0,
+    "rows_repeating_id": 0,
+    "ids_repeated": 0
+  },
+  "nsa": {
+    "total": 2254392,
+    "unique": 2254392,
+    "empty_or_null": 0,
+    "rows_repeating_id": 0,
+    "ids_repeated": 0
+  },
+  "comparison": {
+    "raw_intersection_court": 408415,
+    "raw_only_vs_court": 8,
+    "court_only_vs_raw": 29035,
+    "nsa_intersection_court": 0,
+    "raw_only_intersection_nsa": 0
+  },
+  "method": "Exact string equality on unmodified identifiers decoded from range-fetched projected ID columns of every source file. No text or metadata compared.",
+  "distinct_union": 2691850,
+  "raw_only_source_rows": [
+    {
+      "path": "data/raw_09.parquet",
+      "row_zero_based": 12726,
+      "source_id": "151515000000503_I_C_000015_2016_Uz_2017-09-14_001"
+    },
+    {
+      "path": "data/raw_10.parquet",
+      "row_zero_based": 20978,
+      "source_id": "151515001012506_V_K_000145_2017_Uz_2018-05-21_001"
+    },
+    {
+      "path": "data/raw_12.parquet",
+      "row_zero_based": 24399,
+      "source_id": "151515000000503_I_C_000311_2019_Uz_2019-11-13_001"
+    },
+    {
+      "path": "data/raw_13.parquet",
+      "row_zero_based": 5920,
+      "source_id": "151515000000503_I_C_000773_2018_Uz_2020-02-28_001"
+    },
+    {
+      "path": "data/raw_13.parquet",
+      "row_zero_based": 11762,
+      "source_id": "151515000004021_VIII_Pa_000197_2019_Uz_2020-06-30_002"
+    },
+    {
+      "path": "data/raw_13.parquet",
+      "row_zero_based": 16911,
+      "source_id": "151515000000503_I_C_000214_2020_Uz_2020-09-22_001"
+    },
+    {
+      "path": "data/raw_13.parquet",
+      "row_zero_based": 23640,
+      "source_id": "151515000000503_I_C_000310_2019_Uz_2020-12-02_001"
+    },
+    {
+      "path": "data/raw_14.parquet",
+      "row_zero_based": 11116,
+      "source_id": "151515000000503_I_C_000372_2019_Uz_2021-06-10_001"
+    }
+  ]
+}

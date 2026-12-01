@@ -1,22 +1,4 @@
-"""Shared embedding client for juddges_search retrieval paths.
-
-Delegates to the same BGE-M3 TEI (Text Embeddings Inference) server as
-backend/app/embedding_providers.py so that query embeddings share the
-vector space of already-ingested documents in Supabase.
-
-Historically this module loaded `sdadas/mmlw-roberta-large` locally via
-SentenceTransformer. That produced embeddings in a DIFFERENT vector
-space than the ingested BGE-M3 corpus, silently breaking cosine
-similarity. Anything calling `embed_texts` now hits the same TEI host
-as the main backend.
-
-Configuration:
-    TEI_EMBEDDING_URL       — primary TEI URL (e.g. https://embeddings.lab...)
-    TRANSFORMERS_INFERENCE_URL — legacy fallback (deprecated)
-    TEI_VERIFY_SSL          — default "true"; "false" for self-signed dev
-    TEI_TIMEOUT_SECONDS     — per-request timeout, default 10
-    EMBEDDING_DIMENSION     — expected dim, default 1024 (BGE-M3)
-"""
+"""Shared retrieval embedding clients for TEI and Vertex."""
 
 from __future__ import annotations
 
@@ -25,6 +7,8 @@ from functools import lru_cache
 
 import httpx
 from loguru import logger
+
+from .vertex_embeddings import MODEL, close_vertex_client, embedding_profile, vertex_client
 
 
 class VectorName:
@@ -41,8 +25,8 @@ class VectorName:
     FAST = "fast"
 
 
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "BAAI/bge-m3")
-EMBEDDING_DIMENSION = int(os.getenv("EMBEDDING_DIMENSION", "1024"))
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", MODEL if embedding_profile() == "vertex" else "BAAI/bge-m3")
+EMBEDDING_DIMENSION = int(os.getenv("EMBEDDING_DIMENSION", "768" if embedding_profile() == "vertex" else "1024"))
 
 
 def _tei_url() -> str:
@@ -72,7 +56,24 @@ def _client() -> httpx.Client:
     return httpx.Client(base_url=url, timeout=_timeout(), verify=_verify_ssl())
 
 
+def embed_query(text: str) -> list[float]:
+    if embedding_profile() == "vertex":
+        return vertex_client().embed_query(text)
+    return _embed_tei(text)
+
+
+def embed_documents(texts: list[str]) -> list[list[float]]:
+    if embedding_profile() == "vertex":
+        return vertex_client().embed_documents(texts)
+    return _embed_tei(texts) if texts else []
+
+
 def embed_texts(docs: str | list[str]) -> list[float] | list[list[float]]:
+    """Compatibility API for single search queries and lists of documents."""
+    return embed_query(docs) if isinstance(docs, str) else embed_documents(docs)
+
+
+def _embed_tei(docs: str | list[str]) -> list[float] | list[list[float]]:
     """Embed text(s) via the shared TEI BGE-M3 server.
 
     Args:
@@ -103,6 +104,7 @@ def close_client() -> None:
     Safe to call when no client was ever created — the lru_cache is simply
     cleared so a later call rebuilds a fresh client.
     """
+    close_vertex_client()
     cached = _client.cache_info()
     if cached.currsize:
         try:

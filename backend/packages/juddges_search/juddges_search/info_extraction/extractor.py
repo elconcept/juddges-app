@@ -11,7 +11,8 @@ import litellm
 import yaml
 from langchain_core.output_parsers import JsonOutputParser
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
+from langchain_core.language_models import BaseChatModel
+from langchain_google_genai import ChatGoogleGenerativeAI
 from loguru import logger
 from openai import (
     APIConnectionError,
@@ -47,7 +48,7 @@ class InformationExtractor:
 
     def __init__(
         self,
-        model: ChatOpenAI,
+        model: BaseChatModel,
         prompt_name: str,
         schema_name: str | None = None,
         schema: dict[str, Any] | None = None,
@@ -108,6 +109,8 @@ class InformationExtractor:
             raise ValueError("Schema cannot be provided in prompt_fill_values, using structured output")
         prompt_fill_values["schema"] = None
         prepared_schema = self.prepare_structured_output_schema(self.schema)
+        if isinstance(self.model, ChatGoogleGenerativeAI) and "name" in prepared_schema and "schema" in prepared_schema:
+            prepared_schema = prepared_schema["schema"]
         model = self.model.with_structured_output(
             prepared_schema,
             method="json_schema",
@@ -144,7 +147,7 @@ class InformationExtractor:
     def estimate_prompt_cost(self, prompts: list[str], verbose: bool = False) -> float:
         total_cost = sum(
             litellm.completion_cost(
-                model=self.model.model_name,
+                model=getattr(self.model, "model", None) or self.model.model_name,
                 prompt=prompt,
             )
             for prompt in tqdm(prompts, desc="Estimating prefill cost", disable=not verbose)

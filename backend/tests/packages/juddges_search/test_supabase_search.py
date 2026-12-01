@@ -595,6 +595,7 @@ class TestPublicAPI:
                     query="contract dispute", max_results=10
                 )
 
+                mock_embed.assert_not_called()
                 assert len(results) == 2
                 assert results[0]["document_id"] == "II FSK 1234/21"
                 assert results[0]["court_name"] == "Supreme Court"

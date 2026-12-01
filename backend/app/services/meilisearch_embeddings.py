@@ -11,7 +11,8 @@ import asyncio
 import os
 from typing import Any
 
-from juddges_search.embeddings import embed_texts
+from juddges_search.embeddings import EMBEDDING_DIMENSION, embed_texts
+from juddges_search.vertex_embeddings import embedding_profile
 from loguru import logger
 
 EMBEDDER_NAME = "bge-m3"
@@ -19,7 +20,7 @@ EMBEDDER_NAME = "bge-m3"
 # BGE-M3 produces 1024-dim vectors. Single source of truth shared with the
 # index-settings embedder declaration in ``meilisearch_config.py`` so the
 # ``userProvided`` dimensions can never drift from what the pipeline ships.
-EMBEDDER_DIMENSIONS = 1024
+EMBEDDER_DIMENSIONS = EMBEDDING_DIMENSION
 
 # Cap how many texts get shipped to TEI in a single HTTP request. Curated
 # embed-text strings are a few KB each, so 500-row Celery batches blow past
@@ -72,6 +73,9 @@ async def attach_embedding(doc: dict[str, Any], row: dict[str, Any]) -> dict[str
     (``_vectors.bge-m3: null``) so Meilisearch still accepts it for keyword
     search.
     """
+    if embedding_profile() == "vertex":
+        doc.pop("_vectors", None)
+        return doc
     text = build_embed_text(row)
     if text is None:
         return _set_opt_out(doc)
@@ -100,6 +104,11 @@ async def attach_embeddings_batch(
     """
     if len(docs) != len(rows):
         raise ValueError("docs and rows must have the same length")
+
+    if embedding_profile() == "vertex":
+        for doc in docs:
+            doc.pop("_vectors", None)
+        return docs
 
     texts_with_index: list[tuple[int, str]] = []
     for idx, row in enumerate(rows):

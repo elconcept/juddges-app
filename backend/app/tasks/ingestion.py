@@ -78,6 +78,9 @@ class JudgmentIngestionPipeline:
         batch_size: int = 50,
         progress_callback: ProgressCallback | None = None,
     ) -> None:
+        from app.ingestion import require_legacy_ingestion
+
+        require_legacy_ingestion()
         self.supabase: Client = create_client(supabase_url, supabase_key)
         # ``_UNSET`` → fall back to env; an explicit None disables embeddings.
         if transformers_url is _UNSET:

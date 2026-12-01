@@ -134,7 +134,7 @@ def generate_highlights(
     )
 
     response = llm.invoke([HumanMessage(content=prompt)])
-    return response.content or ""
+    return response.content if isinstance(response.content, str) else response.text
 
 
 # ── Section 3: Delivery Handlers ─────────────────────────────────────────────

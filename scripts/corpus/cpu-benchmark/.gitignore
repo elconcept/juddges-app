@@ -1,0 +1,12 @@
+model/
+*.parquet
+sample.jsonl
+*-vectors.npy
+benchmark-*.json
+benchmark*.log
+precision-*.json
+sample-stats.json
+download-receipts.json
+runner-*.txt
+packages.txt
+__pycache__/

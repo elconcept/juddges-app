@@ -657,16 +657,15 @@ def extract_information_from_documents_task(
 
         # Initialize LLM - this may fail if LLM service is unavailable
         llm_name = request.llm_name
-        logger.info(
-            f"Initializing LLM for extraction: model={llm_name}, base_url={LLM_BASE_URL}, kwargs={request.llm_kwargs}"
-        )
         llm = get_llm(
             name=llm_name,
             base_url=LLM_BASE_URL,
             **request.llm_kwargs,
         )
-        api_base = getattr(llm, "openai_api_base", "not set")
-        logger.info(f"LLM initialized: model={llm.model_name}, api_base={api_base}")
+        logger.info(
+            "Extraction model initialized: {}",
+            getattr(llm, "model", None) or llm.model_name,
+        )
 
         # Get documents - this may fail if Supabase is unavailable
         documents = loop.run_until_complete(get_documents_by_id(request.document_ids))

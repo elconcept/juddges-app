@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from langchain_openai import ChatOpenAI
+from juddges_search.llm_provider import get_llm_provider
+from langchain_core.language_models import BaseChatModel
 from loguru import logger
 
 from .extractor import InformationExtractor
@@ -35,7 +36,7 @@ class BaseSchemaExtractor:
 
     def __init__(
         self,
-        model: ChatOpenAI | None = None,
+        model: BaseChatModel | None = None,
         model_name: str = "gpt-5-mini",
     ):
         """Initialize the base schema extractor.
@@ -53,10 +54,10 @@ class BaseSchemaExtractor:
         self.mappings = self._load_mappings()
         self._extractor: InformationExtractor | None = None
 
-    def _get_model(self) -> ChatOpenAI:
+    def _get_model(self) -> BaseChatModel:
         """Get or lazily initialize the LLM model."""
         if self.model is None:
-            self.model = ChatOpenAI(model=self.model_name, temperature=0)
+            self.model = get_llm_provider(model=self.model_name, temperature=0)
         return self.model
 
     def _load_schema(self, schema_file: Path) -> dict[str, Any]:

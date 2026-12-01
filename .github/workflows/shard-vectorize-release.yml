@@ -1,0 +1,232 @@
+name: Corpus census and Vertex Map
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Census is free. Pilot and wave can charge the verified Vertex project.
+        type: choice
+        options: [census, pilot, wave, catalog, repair-upload]
+        required: true
+      wave:
+        description: Zero-based full Map wave (200 units per wave)
+        type: number
+        default: 0
+      recovery_run_id:
+        description: Prior Map workflow run ID containing pending paid checkpoints (optional).
+        type: string
+      recovery_attempt:
+        description: Attempt number within that run (required with recovery_run_id).
+        type: string
+      repair_tag:
+        description: Exact draft tag, for repair-upload only
+        type: string
+      repair_asset:
+        description: Exact incomplete asset name
+        type: string
+      repair_asset_id:
+        description: GitHub ID of the zero-byte starter asset
+        type: string
+      model:
+        type: choice
+        description: Embedding profile
+        options: [text-multilingual-embedding-002, gemini-embedding-001]
+        required: true
+defaults:
+  run:
+    shell: bash
+permissions:
+  contents: read
+# Shared across branches, models and phases: never exceed 20 workers or run two
+# paid writers for one unit. Dispatch waves sequentially (pending runs may coalesce).
+concurrency:
+  group: juddges-corpus-production
+  cancel-in-progress: false
+env:
+  MODEL: ${{ inputs.model }}
+  WAVE: ${{ inputs.wave }}
+  GH_TOKEN: ${{ github.token }}
+  SCOPE: ${{ inputs.phase == 'pilot' && 'pilot' || 'full' }}
+jobs:
+  plan:
+    permissions: {contents: write, actions: read}
+    runs-on: ubuntu-24.04
+    if: inputs.phase != 'catalog' && inputs.phase != 'repair-upload'
+    outputs:
+      units: ${{ steps.plan.outputs.units }}
+      recovery_units: ${{ steps.recovery.outputs.units }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v7
+        with: {python-version: '3.12', cache: pip, cache-dependency-path: scripts/corpus/requirements.txt}
+      - run: python -m pip install -r scripts/corpus/requirements.txt
+      - id: recovery
+        env:
+          SOURCE_RUN: ${{ inputs.recovery_run_id }}
+          SOURCE_ATTEMPT: ${{ inputs.recovery_attempt }}
+        run: |
+          units='[]'
+          if [[ -n "$SOURCE_RUN$SOURCE_ATTEMPT" ]]; then
+            [[ "$SOURCE_RUN" =~ ^[1-9][0-9]*$ && "$SOURCE_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
+            path="repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN"
+            gh api "$path/attempts/$SOURCE_ATTEMPT" | jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              .head_sha == $sha and .event == "workflow_dispatch" and .head_repository.full_name == $repo
+              and (.path | split("@")[0]) == ".github/workflows/shard-vectorize-release.yml"' >/dev/null
+            units=$(gh api --paginate "$path/artifacts?per_page=100" | jq -cs --arg prefix "paid-$SOURCE_ATTEMPT-" '
+              [.[].artifacts[] | select(.expired == false) | .name | select(startswith($prefix)) | ltrimstr($prefix)]')
+            [[ "$units" != "[]" ]] || { echo "No unexpired checkpoints for the given run/attempt" >&2; exit 1; }
+          fi
+          echo "units=$units" >> "$GITHUB_OUTPUT"
+      - id: plan
+        env:
+          PHASE: ${{ inputs.phase }}
+          CORPUS_BUDGET_EVIDENCE: ${{ vars.CORPUS_BUDGET_EVIDENCE }}
+          CORPUS_PILOT_EVIDENCE: ${{ vars.CORPUS_PILOT_EVIDENCE }}
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_LOCATION: ${{ vars.GCP_LOCATION }}
+        run: |
+          if [[ "$PHASE" == census ]]; then
+            units=$(python -m scripts.corpus.cli --model "$MODEL" sources)
+          else
+            units=$(python -m scripts.corpus.cli --model "$MODEL" plan-map --scope "$SCOPE" --wave "$WAVE")
+          fi
+          echo "units=$units" >> "$GITHUB_OUTPUT"
+  prepare:
+    if: inputs.phase == 'census'
+    needs: plan
+    permissions: {contents: write}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        source: ${{ fromJSON(needs.plan.outputs.units) }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v7
+        with: {python-version: '3.12', cache: pip, cache-dependency-path: scripts/corpus/requirements.txt}
+      - run: python -m pip install -r scripts/corpus/requirements.txt
+      - env: {SOURCE: '${{ matrix.source }}'}
+        run: python -m scripts.corpus.cli --model "$MODEL" prepare --source "$SOURCE"
+  census:
+    needs: prepare
+    permissions: {contents: write}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v7
+        with: {python-version: '3.12', cache: pip, cache-dependency-path: scripts/corpus/requirements.txt}
+      - run: python -m pip install -r scripts/corpus/requirements.txt
+      - run: python -m scripts.corpus.cli --model "$MODEL" census | tee -a "$GITHUB_STEP_SUMMARY"
+  map:
+    if: inputs.phase == 'pilot' || inputs.phase == 'wave'
+    needs: plan
+    permissions: {contents: write, id-token: write, actions: read}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ inputs.phase == 'pilot' && 1 || 20 }}
+      matrix:
+        unit: ${{ fromJSON(needs.plan.outputs.units) }}
+    steps:
+      # New paid requests stop at minute 38. The process drains and persists
+      # an exact partial group before minute 40; Actions retains ten minutes.
+      - name: Reserve ten minutes for checkpoint handoff
+        run: echo "CORPUS_MAP_DEADLINE=$(( $(date +%s) + 40*60 ))" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v7
+        with: {python-version: '3.12', cache: pip, cache-dependency-path: scripts/corpus/requirements.txt}
+      - run: python -m pip install -r scripts/corpus/requirements.txt
+      - name: Recover this unit's immutable workflow artifact
+        if: contains(fromJSON(needs.plan.outputs.recovery_units), matrix.unit)
+        uses: actions/download-artifact@v8
+        with:
+          name: paid-${{ inputs.recovery_attempt }}-${{ matrix.unit }}
+          run-id: ${{ inputs.recovery_run_id }}
+          github-token: ${{ github.token }}
+          path: corpus-handoff
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      - env:
+          UNIT: ${{ matrix.unit }}
+          CORPUS_BUDGET_EVIDENCE: ${{ vars.CORPUS_BUDGET_EVIDENCE }}
+          CORPUS_PILOT_EVIDENCE: ${{ vars.CORPUS_PILOT_EVIDENCE }}
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_LOCATION: ${{ vars.GCP_LOCATION }}
+        run: |
+          remaining=$(( CORPUS_MAP_DEADLINE - $(date +%s) ))
+          (( remaining > 0 )) || { echo "Map deadline reached before prediction" >&2; exit 1; }
+          timeout --signal=TERM --kill-after=10s "${remaining}s" python -m scripts.corpus.cli \
+            --model "$MODEL" map --scope "$SCOPE" --wave "$WAVE" --unit "$UNIT" --receipts receipts
+      - id: handoff
+        name: Preserve a paused paid group or delayed Release upload
+        if: always() && hashFiles('corpus-handoff/**/pending.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: paid-${{ github.run_attempt }}-${{ matrix.unit }}
+          path: corpus-handoff/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Record successful paid-checkpoint handoff
+        if: always() && steps.handoff.outcome == 'success'
+        env:
+          ARTIFACT_ID: ${{ steps.handoff.outputs.artifact-id }}
+          UNIT: ${{ matrix.unit }}
+        run: echo "Saved paid checkpoint for $UNIT (artifact $ARTIFACT_ID). Resume with recovery_run_id=$GITHUB_RUN_ID and recovery_attempt=$GITHUB_RUN_ATTEMPT." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: corpus-receipt-${{ matrix.unit }}
+          path: receipts/*.json
+          if-no-files-found: error
+          retention-days: 2
+          overwrite: true
+  aggregate-wave:
+    needs: map
+    permissions: {contents: write, actions: read}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v7
+        with: {python-version: '3.12', cache: pip, cache-dependency-path: scripts/corpus/requirements.txt}
+      - run: python -m pip install -r scripts/corpus/requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: corpus-receipt-*
+          path: receipts
+          merge-multiple: true
+      - run: python -m scripts.corpus.cli --model "$MODEL" finish-wave --scope "$SCOPE" --wave "$WAVE" --receipts receipts | tee -a "$GITHUB_STEP_SUMMARY"
+  catalog:
+    if: inputs.phase == 'catalog'
+    permissions: {contents: write}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v7
+        with: {python-version: '3.12', cache: pip, cache-dependency-path: scripts/corpus/requirements.txt}
+      - run: python -m pip install -r scripts/corpus/requirements.txt
+      - run: python -m scripts.corpus.cli --model "$MODEL" catalog | tee -a "$GITHUB_STEP_SUMMARY"
+  repair-upload:
+    if: inputs.phase == 'repair-upload'
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v7
+        with: {python-version: '3.12', cache: pip, cache-dependency-path: scripts/corpus/requirements.txt}
+      - run: python -m pip install -r scripts/corpus/requirements.txt
+      - env:
+          REPAIR_TAG: ${{ inputs.repair_tag }}
+          REPAIR_ASSET: ${{ inputs.repair_asset }}
+          REPAIR_ID: ${{ inputs.repair_asset_id }}
+        run: python -m scripts.corpus.cli --model "$MODEL" repair-upload --tag "$REPAIR_TAG" --asset "$REPAIR_ASSET" --asset-id "$REPAIR_ID"

@@ -9,6 +9,7 @@ from juddges_search import __version__
 from juddges_search.chains.callbacks import callbacks
 from juddges_search.chains.models import DocumentRetrievalInput, Response
 from juddges_search.chains.retrieve import retrieve_documents_runnable
+from juddges_search.corpus_profile import require_ready_corpus
 from juddges_search.llm_provider import LLMProvider, get_llm_provider
 from juddges_search.prompts.formatters.chat_history import format_chat_history_as_string
 from juddges_search.prompts.formatters.documents import format_documents_with_metadata
@@ -154,7 +155,8 @@ Respond with ONLY the category name (reformulation, format_change, general_knowl
         nano_model = classifier_llm
 
     try:
-        classification = nano_model.invoke(classification_prompt).content.strip().lower()
+        reply = nano_model.invoke(classification_prompt)
+        classification = (reply.content if isinstance(reply.content, str) else reply.text).strip().lower()
 
         # Validate the classification
         valid_types = ["reformulation", "format_change", "general_knowledge", "document_search"]
@@ -234,6 +236,7 @@ def build_chat_chain(
     # Create classification function with injected LLM
     def _should_skip_retrieval_with_llm(inputs) -> bool:
         """Check if retrieval should be skipped using the injected classifier LLM."""
+        require_ready_corpus()
         query_type = _classify_query_type(inputs, classifier_llm=classifier_llm)
         return query_type in ["reformulation", "format_change", "general_knowledge"]
 

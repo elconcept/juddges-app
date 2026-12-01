@@ -1,0 +1,5 @@
+# Python 3.12; install separately from the application and the NAS loader.
+pyarrow==26.0.1
+huggingface-hub==1.26.0
+httpx==0.28.1
+google-auth[requests]==2.63.1

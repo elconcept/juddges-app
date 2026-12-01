@@ -10,7 +10,7 @@ import os
 from functools import lru_cache
 from typing import Any, Protocol, runtime_checkable
 
-from juddges_search.llms import LLM_NAME
+from juddges_search.llms import LLM_NAME, get_llm, llm_provider
 
 
 @runtime_checkable
@@ -53,6 +53,8 @@ def get_llm_provider(
     Override in tests by patching this symbol or by passing a fake into
     chain factories directly.
     """
+    if llm_provider() == "vertex":
+        return get_llm(model, temperature=temperature, base_url=base_url)
     return _build_chat_openai(
         model or os.environ.get("LLM_NAME") or LLM_NAME,
         base_url or os.environ.get("LLM_BASE_URL"),

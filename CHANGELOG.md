@@ -1,0 +1,122 @@
+# JuDDGES — incremental deployment changelog
+
+## 2026-12-01 — prioritize free external CPU and minimal NAS work
+
+- Reaffirmed external builds, corpus preparation and document/query inference as the primary route. Added an external index-build/ready-data restore investigation so the NAS can avoid the initial COPY/Meili/HNSW/GIN workload as well.
+- Created the public application fork and a separate public compute repository. Publication uses the connected Git API; the public source snapshot excludes private account and live infrastructure inventory, including old operator notes. The original task brief remains available privately.
+- Added a pinned E5/ONNX CPU pilot, exact tokenizer checks, separate 2/4 CPU measurements, checksummed input reuse and a matched INT8/FP32 comparison. The initial workflow uses one public runner and at most 512 sample chunks; full mapping will use a separate resumable profile.
+- Measured the public NSA sample locally: batch-1 throughput 5.36571 chunks/s on 2 CPUs and 7.05185 on 4 CPUs. These are development-runtime measurements, not Actions results. Exact tokenizer checks found 840 oversized old windows among 40,882; rebuilding them without truncation produced 40,923 windows.
+- Recorded numerical quantization differences honestly: the matched 32-passage batch-8 comparison gave mean cosine 0.972319 and minimum 0.948806, with top-10 overlap 80%/90%/80% for three illustrative queries. This is not a labeled retrieval-quality evaluation.
+- No new NAS service, import, local model or paid embedding request was started. Hosted-runner execution and full CPU-profile census remain separate verification steps.
+
+## 2026-11-30 — resume deployment access checks
+
+- Recovered the exact saved branch at `4566638`, verified all 135 package files and the Git bundle, and reran the standalone census verifier successfully. Application code and its previously recorded test evidence are unchanged.
+- Completed read-only deployment access checks without resource mutation or paid requests. Private account and infrastructure inventory is omitted from this public changelog.
+- Kept the credit gate closed: the exposed gcloud billing surface returned no credit balance, expiry or SKU eligibility, and the Cloud Billing browser fallback returned HTTP 403 after one reload. Project creation dates and active billing are not treated as funding evidence.
+- Requested the observed Admin Tools reconnection. NAS/Cloudflare inventory remains unavailable; the requested GitHub fork still returns 404 and local gh is unauthenticated. Recorded sanitized access evidence and updated the deployment checklist.
+
+## 2026-11-30 — complete and independently audit the free corpus census
+
+- Accounted for all 60 selected pinned source files and 2,691,850 distinct judgments, including eight raw-only records and 20 exact-empty original bodies. The production chunking profile yields 27,242,694 chunks in 2,719 units.
+- Recorded measured per-source and per-unit counters, Parquet hashes and sizes, profile provenance and complete Meili document-size checks. Preserved evidence distinguishes 15 actual v2 source runs from 45 verified equivalent v1-derived receipts; a paired full-source control and independent window-count checks support that equivalence.
+- Added a standalone standard-library verifier; both the root verification and independent receipt audit passed. Measurement copies were discarded and no Release assets were published. The report cannot authorize paid Map.
+- Calculated $953.23 online at the counted non-whitespace input and a conservative $1,334.14 per-unit spending bound. The existing Vertex profile exceeds the stated credits, even without overlap. Documented BigQuery's built-in EmbeddingGemma 2 as a cheaper candidate requiring separate token, credit, quality and latency validation.
+- Updated the deployment plan and verification report to the completed census, final scoped test results and actual authentication blockers. No NAS/cloud deployment, paid inference, full-suite pass or remote artifact retention is claimed.
+
+## 2026-11-30 — resume an ordinary scheduled Map pause
+
+- Closed the final re-review's reproduced deadline gap: stop new paid sends 120 seconds before the scheduled cutoff, drain already-dispatched requests under a 70-second wall limit, and persist completed rows plus exact attempt accounting.
+- Resume a partial group under its original spending claim and a one-use, hash-bound continuation marker. Old handoff generations cannot replay work; ambiguous sent attempts consume the original retry allowance.
+- Verified all 37 corpus tests, including the actual Predictor with controlled HTTP: two fresh-worker pauses then completion sent each of 64 inputs once; response loss followed by expired authorization preserved 60 successes and retried only the four missing inputs.
+- Root inspected the focused correction and its passing regression evidence. Ruff, actionlint and diff checks passed; the frozen census algorithms are unchanged. Hard runner loss before a durable snapshot and real external artifact retention remain explicit limits.
+
+## 2026-11-30 — close final cross-component review findings
+
+- Preserved escaped NSA identifiers through nginx and the actual detail handler, including an exact empty original body. A real proxy-to-PostgreSQL test covers this path.
+- Added authoritative current-run ownership and exact catalog binding to shared loader/finalizer state, including detached SQL. Stale pilot operations cannot change a newer full run before, during or after loading.
+- Versioned the corpus profile to preserve textless judgments as metadata-only documents with zero chunks and no prediction. Exact metadata-only counts are checked through preparation, mapping and database finalization.
+- Added rate-aware checkpoint publication and verified recovery of computed bytes with their original spending witness. A Map cutoff at 40 minutes leaves time in the 50-minute job for an attempted 30-day Actions artifact; only a successful upload is reported as retained.
+- Bound loading to the documented GitHub environment and made the deployed embedding model selectable for both supported profiles.
+- Verified 49 integration tests on PostgreSQL 16.16 / pgvector 0.8.2 / nginx 1.28.0, 34 corpus tests, 46 search API tests and 13 infrastructure tests. Live Actions artifact storage, inference and infrastructure deployment remain unverified.
+
+## 2026-11-30 — guard migration against concurrent old-vector writes
+
+- Independent review identified a writer race between the old-vector check and type conversion. The migration now locks all three affected tables before inspecting any column.
+- A real two-connection test reproduced the prior missed rejection, then verified refusal after the pending writer commits and preservation of its 1024-dimensional vector. The combined migration/RAG/loader suite now passes all 44 tests.
+
+## 2026-11-30 — resumable binary loading and detached index maintenance
+
+- Added checksum-verified immutable Release loading through binary COPY, per-unit transactional ledgers, lexical Meili synchronization and an exclusive corpus writer lock. Autovacuum changes roll back or restore within each unit transaction.
+- Added digest-bound detached psql maintenance inside the existing PostgreSQL container. Indexes and VACUUM survive the Actions polling deadline, and exact PostgreSQL/Meili/catalog checks precede the final ready marker.
+- Preserved literal escaped metadata while rejecting actual NUL/nonfinite JSON, and bounded every final count/request by the remaining caller deadline.
+- Independent review accepted the loader fixes. Verified 34 loader tests and the combined 43-test real PostgreSQL migration/RAG/loader suite. The detached Portainer boundary is represented by a local test transport; no real NAS or tunnel has been exercised.
+
+## 2026-11-30 — isolate shared-network names and harden edge behavior
+
+- The Worker uses an explicit origin no-store policy and preserves the visitor rate-limit identity only for an authenticated Vercel BFF request.
+- External-network service names and aliases are unique; Portainer checks occupied aliases before touching the intended stack. Fresh-directory preparation cleans up only unchanged empty leaves created by that invocation, preserving concurrent writes and conditional Btrfs handling.
+- Image publication now depends on the reusable real-PostgreSQL corpus contract workflow and verifies both packaged detached-maintenance helpers against the source revision.
+- Verified 6 Worker and 13 infrastructure tests, Compose aliases/dependencies, actionlint and shell syntax. DSM, Docker images and the actual tunnel still require the restored infrastructure connection.
+
+## 2026-11-30 — preserve corpus membership during ordinary app sync
+
+- Vertex startup retains the corpus receipt as a Meili filter, and ordinary Celery upserts carry the validated receipt from PostgreSQL metadata. Unmarked judgments stay outside full-corpus counts.
+- Invalid Gemini retry values now fail HTTP request validation before provider execution.
+- Verified 112 targeted tests and a real Meilisearch 1.49.0 startup/upsert sequence preserving the exact filtered document count. No inference or external mutation occurred.
+
+## 2026-11-30 — physical 768 corpus storage and full PostgreSQL search
+
+- Added an opt-in migration for all four physical halfvec(768) columns, compatible read RPCs, least-privilege runtime/loader roles and the private resumable-load ledger. Existing old-model vectors are rejected, never shortened.
+- Added the PostgreSQL full-corpus v2 engine with hybrid chunk retrieval, source IDs containing slashes, complete text, court/date filters and direct application UUIDs. Profile readiness and a shared lock are checked before paid embedding and held through retrieval.
+- Verified 57 focused API/engine tests and 8 real PostgreSQL contracts, including HNSW/GIN query plans, RLS/RPC access and index recreation. Local pgvector is 0.8.1; the pinned 0.8.2 container remains an external Actions gate.
+
+## 2026-11-30 — linear checkpoint assembly
+
+- Removed repeated downloads of completed checkpoint payloads during partial Map jobs. Intermediate runs use durable inventory; the completed unit verifies and assembles each payload once.
+- A ten-slice regression reduced payload reads from 45 to 10 while preserving every vector, row order, count, final checksum and original spending claim. All 28 corpus tests passed.
+
+## 2026-11-30 — review fixes for consistent retrieval and extraction
+
+- Guarded RAG and all three retrieval RPCs with the loaded model/dimension/readiness contract and a shared database lock held through paid embedding and retrieval; incompatible result caches are bypassed in this profile.
+- Corrected native Gemini schema envelopes and generation options, reconciled existing Meili vector settings to lexical mode, and blocked obsolete truncating/batch-retrying ingestion jobs under Vertex.
+- Used document-task embeddings for stored reasoning candidates and preserved legal citation metadata through reciprocal-rank fusion.
+- Verified 324 combined targeted backend/search tests, real restricted-role RAG and all three RPCs on PostgreSQL, and TEI removal plus a vectorless upsert on Meilisearch 1.49.0. Live paid generation remains pending deployment credentials.
+
+## 2026-11-30 — review fixes for corpus spending and recovery
+
+- Closed paid Map through a copyable local ledger and propagated reducer failures through Actions pipelines.
+- Bound the original allocation and tariff, reconciled completed catalogs against refreshed credit evidence, and rechecked authorization immediately before every prediction attempt.
+- Made measured pilot throughput enforce smaller resumable work slices within the same unit and spending history; incomplete uploads now have a serialized, checksum-aware recovery path retaining ambiguous charges.
+- Preserved literal escaped metadata while still rejecting actual NUL characters. All 27 focused corpus tests, actionlint and scoped Ruff checks passed; catalog and Parquet schemas remain compatible with the loader.
+
+## 2026-11-30 — minimal NAS stack and external frontend
+
+- Added eight Bookworm/amd64 services with measured-value resource settings, one-shot checksum migrations, existing-tunnel aliases and no NAS image builds or published host ports.
+- Added a Cloudflare gateway preserving user JWTs and streaming SSE, with exact-origin CORS, private Access credentials and redirect/identity checks. The separately authenticated Meili ingest path accepts bounded full documents.
+- Added digest-pinned GHCR builds, disposable real-auth smoke before targeted Portainer deployment, fresh-directory Btrfs NoCoW preparation, Vercel SSR configuration and a Pages ingest status view.
+- Verified 16 Worker/deployment tests, Compose and Actions syntax. The real PostgreSQL 16.16 / GoTrue / PostgREST test applied 88 migrations and verified two-user chat isolation, refresh and logout.
+- Production Next.js build passed. Browser route-contract execution remains blocked by unavailable Chromium (download HTTP 403); full Docker, DSM, tunnel and externally hosted services are not yet verified.
+
+## 2026-11-30 — native Vertex and Gemini runtime
+
+- Added document/query task-aware Vertex embeddings with explicit 768-dimensional model profiles, ADC, bounded retries, no silent truncation and finite unit-vector validation.
+- Connected native Gemini to chat, retrieval, query analysis and extraction; Vertex startup and health no longer require an OpenAI key or a local TEI model.
+- Made Meilisearch lexical in the deployment profile and removed an unused paid embedding from document listing. Existing upstream TEI behavior remains selectable.
+- Verified the locked dependency graph and 452 impacted offline tests; integration rerun passed 116 provider/search tests. Live IAM, model availability and Polish RAG against a loaded corpus await deployment access and the budget gate.
+
+## 2026-11-30 — corpus preparation and bounded Vertex mapping
+
+- Added source-once Parquet preparation, UTF-8 byte chunking, complete census and immutable Release manifests for the measured union of 2,691,850 judgments.
+- Added a manual census/pilot/wave/catalog workflow, durable spending reservations, model-specific Vertex request limits and checkpoint recovery before any paid request.
+- Preserved complete text, source IDs, provenance and metadata in bounded Parquet units; normalized 768-dimensional output is encoded as FP16 for the binary loader.
+- Verified 15 offline tests. Prepared the complete 4,392-row final NSA source and all eight raw-only records, checking six original file SHA-256 values; no paid API requests or remote publication.
+- Full census, credit eligibility, paid pilot, loaded-UI smoke and full mapping remain gated on actual deployment credentials and the verified budget.
+
+## 2026-11-30 — reconnaissance and plan
+
+- Pinned upstream to `018a6cd3d28b8110ac486a2ed421163e43bd9572`; created isolated branch `deploy/synology-vertex`.
+- Recorded actual Next 16/Supabase SSR and full-corpus Weaviate dependencies, canonical HF revision and 55 source files.
+- Saved `DEPLOYMENT_PLAN.md` and the user's complete specification before implementation.
+- Admin Tools returned UNAUTHORIZED; reconnection requested. No infrastructure or paid API mutations performed.
+- Identified budget/credit eligibility gates and source-once Parquet preparation requirement.

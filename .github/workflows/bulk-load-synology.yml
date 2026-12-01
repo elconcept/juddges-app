@@ -1,0 +1,149 @@
+name: Corpus binary load and finalize
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Resume data loading or launch/poll detached index maintenance and verify readiness.
+        type: choice
+        options: [load, finalize]
+        required: true
+      catalog_tag:
+        description: Exact immutable corpus-v1-<config SHA>-catalog or -pilot release tag.
+        type: string
+        required: true
+      catalog_sha256:
+        description: SHA-256 of the catalog.json asset bytes, including its final newline.
+        type: string
+        required: true
+      max_parts:
+        description: Maximum unfinished units in this load slice; repeat with the same catalog.
+        type: number
+        default: 100
+      maintenance_memory_mb:
+        description: Finalizer memory in MiB (16..512), one index builder and no parallel maintenance.
+        type: number
+        default: 256
+
+permissions:
+  contents: read
+
+# One NAS writer across all branches, catalogs and phases. The PostgreSQL
+# advisory lock also excludes loaders started outside Actions.
+concurrency:
+  group: juddges-corpus-nas-load
+  cancel-in-progress: false
+
+jobs:
+  load:
+    environment: synology
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CATALOG_TAG: ${{ inputs.catalog_tag }}
+      CATALOG_SHA256: ${{ inputs.catalog_sha256 }}
+      PHASE: ${{ inputs.phase }}
+      MAX_PARTS: ${{ inputs.max_parts }}
+      MAINTENANCE_MEMORY_MB: ${{ inputs.maintenance_memory_mb }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/corpus/requirements-load.txt
+      - name: Install load-only dependencies
+        run: python -m pip install -r scripts/corpus/requirements-load.txt
+      - name: Verify immutable catalog before connecting to the NAS
+        run: >-
+          python -m scripts.corpus.load
+          --catalog-tag "$CATALOG_TAG" --catalog-sha256 "$CATALOG_SHA256"
+          --verify-only
+      - name: Install verified cloudflared 2026.5.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/corpus-cloudflared"
+          gh release download 2026.5.1 --repo cloudflare/cloudflared \
+            --pattern cloudflared-linux-amd64 --dir "$RUNNER_TEMP/corpus-cloudflared"
+          digest=$(gh api repos/cloudflare/cloudflared/releases/tags/2026.5.1 \
+            --jq '.assets[] | select(.name == "cloudflared-linux-amd64") | .digest')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/corpus-cloudflared/cloudflared-linux-amd64" | sha256sum --check --status
+          chmod 500 "$RUNNER_TEMP/corpus-cloudflared/cloudflared-linux-amd64"
+          "$RUNNER_TEMP/corpus-cloudflared/cloudflared-linux-amd64" --version
+      - name: Resume bounded load or finalization through Access TCP
+        shell: bash
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '15432'
+          PGDATABASE: ${{ vars.CORPUS_DATABASE_NAME || 'postgres' }}
+          PGUSER: juddges_loader
+          PGPASSWORD: ${{ secrets.CORPUS_DATABASE_PASSWORD }}
+          CF_DB_HOSTNAME: ${{ vars.CF_DB_HOSTNAME }}
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          MEILI_INGEST_URL: ${{ vars.MEILI_INGEST_URL }}
+          MEILI_MASTER_KEY: ${{ secrets.MEILI_MASTER_KEY }}
+          PORTAINER_URL: ${{ vars.PORTAINER_URL }}
+          PORTAINER_ENDPOINT_ID: ${{ vars.PORTAINER_ENDPOINT_ID }}
+          PORTAINER_STACK_ID: ${{ vars.PORTAINER_STACK_ID }}
+          PORTAINER_STACK_NAME: ${{ vars.PORTAINER_STACK_NAME }}
+          PORTAINER_API_KEY: ${{ secrets.PORTAINER_API_KEY }}
+          PORTAINER_CF_ACCESS_CLIENT_ID: ${{ secrets.PORTAINER_CF_ACCESS_CLIENT_ID }}
+          PORTAINER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.PORTAINER_CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          : "${CF_DB_HOSTNAME:?CF_DB_HOSTNAME is required}"
+          : "${PGPASSWORD:?CORPUS_DATABASE_PASSWORD is required}"
+          : "${TUNNEL_SERVICE_TOKEN_ID:?CF_ACCESS_CLIENT_ID is required}"
+          : "${TUNNEL_SERVICE_TOKEN_SECRET:?CF_ACCESS_CLIENT_SECRET is required}"
+          : "${MEILI_INGEST_URL:?MEILI_INGEST_URL is required}"
+          : "${MEILI_MASTER_KEY:?MEILI_MASTER_KEY is required}"
+          umask 077
+          "$RUNNER_TEMP/corpus-cloudflared/cloudflared-linux-amd64" access tcp \
+            --hostname "$CF_DB_HOSTNAME" --url "$PGHOST:$PGPORT" \
+            > "$RUNNER_TEMP/corpus-cloudflared/tunnel.log" 2>&1 &
+          tunnel_pid=$!
+          trap 'kill "$tunnel_pid" 2>/dev/null || true; wait "$tunnel_pid" 2>/dev/null || true' EXIT
+          # A listening socket is insufficient: authenticate through Access and
+          # libpq with a real SQL query before touching any corpus tables.
+          python - <<'PY'
+          import time
+          import psycopg
+          from scripts.corpus.load import connect
+          for attempt in range(30):
+              try:
+                  with connect() as conn:
+                      if conn.execute("SELECT current_user,1").fetchone() != ("juddges_loader", 1):
+                          raise RuntimeError("unexpected loader role")
+                  break
+              except psycopg.OperationalError:
+                  if attempt == 29:
+                      raise SystemExit("Access TCP PostgreSQL authentication failed; check tunnel/policy/token") from None
+                  time.sleep(1)
+          PY
+          common=(--catalog-tag "$CATALOG_TAG" --catalog-sha256 "$CATALOG_SHA256" --max-seconds 2400)
+          if [[ "$PHASE" == load ]]; then
+            command=(python -m scripts.corpus.load "${common[@]}" --max-parts "$MAX_PARTS")
+          else
+            command=(python -m scripts.corpus.maintenance "${common[@]}" --maintenance-memory-mb "$MAINTENANCE_MEMORY_MB")
+          fi
+          # The wrapper leaves time for cancellation cleanup before the 50m job
+          # deadline. PostgreSQL transactions and completed indexes are durable
+          # checkpoints; repeat this workflow with exactly the same catalog SHA.
+          # Detached psql inside the existing PG container survives this timeout.
+          timeout --signal=TERM --kill-after=30s 44m "${command[@]}" \
+            | tee "$RUNNER_TEMP/corpus-progress.jsonl"
+      - name: Record load checkpoint
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/corpus-progress.jsonl" ]]; then
+            tail -n 20 "$RUNNER_TEMP/corpus-progress.jsonl" >> "$GITHUB_STEP_SUMMARY"
+          fi
