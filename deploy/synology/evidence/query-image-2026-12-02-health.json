@@ -1,0 +1,364 @@
+{
+  "schema_version": 1,
+  "source_repository": "elconcept/juddges-app",
+  "source_commit": "9223ed5978d550b8b52c4cd3c09f12c979661c4b",
+  "workflow_repository": "elconcept/juddges-compute",
+  "workflow_commit": "339d2f38ab5ca4a41f5dec45b4c32049b096a9e1",
+  "run_id": "46807029657",
+  "run_attempt": "1",
+  "images": {
+    "ttl": {
+      "tag": "ttl.sh/juddges-query-51f50c716b994f6b8455f89009595a7c:24h",
+      "reference": "ttl.sh/juddges-query-51f50c716b994f6b8455f89009595a7c@sha256:6176e2e0e7d13ff934805f483b61dc94e97596b64fd118988d55c40cb5062c23",
+      "manifest_digest": "sha256:6176e2e0e7d13ff934805f483b61dc94e97596b64fd118988d55c40cb5062c23",
+      "anonymous_pull_verified": true,
+      "retention": "Temporary public transport; no deletion or retention guarantee"
+    },
+    "ghcr": {
+      "tag": "ghcr.io/elconcept/juddges-compute-queryencoder:9223ed5978d550b8b52c4cd3c09f12c979661c4b-46807029657-1",
+      "reference": "ghcr.io/elconcept/juddges-compute-queryencoder@sha256:6176e2e0e7d13ff934805f483b61dc94e97596b64fd118988d55c40cb5062c23",
+      "manifest_digest": "sha256:6176e2e0e7d13ff934805f483b61dc94e97596b64fd118988d55c40cb5062c23",
+      "access_check": "Authenticated push only; package visibility and anonymous pull are unverified"
+    }
+  },
+  "scope": "Linux amd64 query encoder image build, packaged FP32 reference integrity, isolated Docker /health and embedding smoke, and an anonymous digest pull from the temporary registry",
+  "smoke": {
+    "schema_version": 1,
+    "status": "passed",
+    "source_commit": "9223ed5978d550b8b52c4cd3c09f12c979661c4b",
+    "local_image_config_digest": "sha256:a9431928e7c4c26c2d05c6b88eeecbbbd5cebaf9f026ab01436343e0c53d7093",
+    "scope": "Actual isolated Docker HTTP smoke; no FP32 comparison, Cloud Run or RAG qualification",
+    "inputs": "Four authored public examples; no private data",
+    "requests": [
+      {
+        "task": "query",
+        "text": "Czy organ administracji może odmówić udostępnienia informacji publicznej?",
+        "http_status": 200,
+        "elapsed_seconds": 0.030973774000003118,
+        "receipt": {
+          "schema_version": 1,
+          "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+          "model": "intfloat/multilingual-e5-base",
+          "profile": "e5-base-768-onnx-int8-v1",
+          "task": "query",
+          "dimensions": 768,
+          "token_count": 17,
+          "truncated": false,
+          "encoding": "float32"
+        },
+        "vector": {
+          "components": 768,
+          "l2_norm": 0.9999999988875989,
+          "float32_le_sha256": "915b3f6b7bc1b9f3009b085ec69adc26fec3785ed0ce3d41163b7bacafd0096e"
+        }
+      },
+      {
+        "task": "query",
+        "text": "Kiedy następuje przedawnienie zobowiązania podatkowego?",
+        "http_status": 200,
+        "elapsed_seconds": 0.02925100999999586,
+        "receipt": {
+          "schema_version": 1,
+          "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+          "model": "intfloat/multilingual-e5-base",
+          "profile": "e5-base-768-onnx-int8-v1",
+          "task": "query",
+          "dimensions": 768,
+          "token_count": 15,
+          "truncated": false,
+          "encoding": "float32"
+        },
+        "vector": {
+          "components": 768,
+          "l2_norm": 1.0000000016568829,
+          "float32_le_sha256": "41638a6e2c6f6e5001dd3bfde38fa47af104033c8554dbe5acd63f54e095e25d"
+        }
+      },
+      {
+        "task": "query",
+        "text": "Kiedy rażące naruszenie prawa uzasadnia stwierdzenie nieważności decyzji?",
+        "http_status": 200,
+        "elapsed_seconds": 0.031146661999997605,
+        "receipt": {
+          "schema_version": 1,
+          "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+          "model": "intfloat/multilingual-e5-base",
+          "profile": "e5-base-768-onnx-int8-v1",
+          "task": "query",
+          "dimensions": 768,
+          "token_count": 23,
+          "truncated": false,
+          "encoding": "float32"
+        },
+        "vector": {
+          "components": 768,
+          "l2_norm": 1.0000000022070146,
+          "float32_le_sha256": "48d6c6be0f433732451f4171103fae2a2bfaed2b8112355de7b910bf55ba34f2"
+        }
+      },
+      {
+        "task": "document",
+        "text": "Sąd administracyjny uchylił zaskarżoną decyzję. Organ nie wyjaśnił istotnych okoliczności sprawy i nie odniósł się do dowodów przedstawionych przez stronę.",
+        "http_status": 200,
+        "elapsed_seconds": 0.03408657299999618,
+        "receipt": {
+          "schema_version": 1,
+          "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+          "model": "intfloat/multilingual-e5-base",
+          "profile": "e5-base-768-onnx-int8-v1",
+          "task": "document",
+          "dimensions": 768,
+          "token_count": 38,
+          "truncated": false,
+          "encoding": "float32"
+        },
+        "vector": {
+          "components": 768,
+          "l2_norm": 1.0000000003530574,
+          "float32_le_sha256": "f9b1d830147df24226b02068e1e6aeba866af973341088d7fa52af55f08be802"
+        }
+      }
+    ],
+    "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+    "assets": {
+      "model_sha256": "31a95354bba92327ea360043820082efaf9eac1402fc755e49fa3d36701690aa",
+      "tokenizer_sha256": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626"
+    },
+    "hardware": {
+      "architecture": "x86_64",
+      "models": [
+        "Intel(R) Xeon(R) 6975P-C"
+      ],
+      "flags": [
+        "3dnowprefetch",
+        "abm",
+        "adx",
+        "aes",
+        "amx_bf16",
+        "amx_int8",
+        "amx_tile",
+        "aperfmperf",
+        "apic",
+        "arat",
+        "arch_capabilities",
+        "arch_perfmon",
+        "avx",
+        "avx2",
+        "avx512_bf16",
+        "avx512_bitalg",
+        "avx512_fp16",
+        "avx512_vbmi2",
+        "avx512_vnni",
+        "avx512_vpopcntdq",
+        "avx512bw",
+        "avx512cd",
+        "avx512dq",
+        "avx512f",
+        "avx512ifma",
+        "avx512vbmi",
+        "avx512vl",
+        "avx_vnni",
+        "bmi1",
+        "bmi2",
+        "bus_lock_detect",
+        "cldemote",
+        "clflush",
+        "clflushopt",
+        "clwb",
+        "cmov",
+        "constant_tsc",
+        "cpuid",
+        "cpuid_fault",
+        "cx16",
+        "cx8",
+        "de",
+        "ept",
+        "ept_ad",
+        "erms",
+        "f16c",
+        "flexpriority",
+        "flush_l1d",
+        "fma",
+        "fpu",
+        "fsgsbase",
+        "fxsr",
+        "gfni",
+        "ht",
+        "hypervisor",
+        "ibpb",
+        "ibrs",
+        "ibrs_enhanced",
+        "ida",
+        "invpcid",
+        "lahf_lm",
+        "lm",
+        "mca",
+        "mce",
+        "md_clear",
+        "mmx",
+        "monitor",
+        "movbe",
+        "movdir64b",
+        "movdiri",
+        "msr",
+        "mtrr",
+        "nonstop_tsc",
+        "nopl",
+        "nx",
+        "ospke",
+        "pae",
+        "pat",
+        "pcid",
+        "pclmulqdq",
+        "pdcm",
+        "pdpe1gb",
+        "pge",
+        "pku",
+        "pni",
+        "popcnt",
+        "pse",
+        "pse36",
+        "rdpid",
+        "rdrand",
+        "rdseed",
+        "rdtscp",
+        "rep_good",
+        "sep",
+        "serialize",
+        "sha_ni",
+        "smap",
+        "smep",
+        "ss",
+        "ssbd",
+        "sse",
+        "sse2",
+        "sse4_1",
+        "sse4_2",
+        "ssse3",
+        "stibp",
+        "syscall",
+        "tme",
+        "tpr_shadow",
+        "tsc",
+        "tsc_adjust",
+        "tsc_deadline_timer",
+        "tsc_known_freq",
+        "umip",
+        "vaes",
+        "vme",
+        "vmx",
+        "vnmi",
+        "vpclmulqdq",
+        "vpid",
+        "waitpkg",
+        "wbnoinvd",
+        "x2apic",
+        "xgetbv1",
+        "xsave",
+        "xsavec",
+        "xsaveopt",
+        "xsaves",
+        "xtopology"
+      ],
+      "allowed_cpus": [
+        0,
+        1
+      ],
+      "cpu_quota_us": 200000,
+      "cpu_period_us": 100000,
+      "memory_limit_bytes": 4294967296,
+      "swap_limit_bytes": 0,
+      "os_codename": "bookworm"
+    },
+    "runtime": {
+      "python": "3.12.16",
+      "packages": {
+        "onnxruntime": "1.23.2",
+        "tokenizers": "0.22.1",
+        "numpy": "2.3.5",
+        "starlette": "1.10.0",
+        "uvicorn": "0.55.0"
+      }
+    },
+    "readiness_wait_seconds": 1.5923803649999968,
+    "health_before": {
+      "schema_version": 1,
+      "status": "ready",
+      "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+      "model": "intfloat/multilingual-e5-base",
+      "profile": "e5-base-768-onnx-int8-v1",
+      "dimensions": 768
+    },
+    "metrics_after_ready": {
+      "server_current_rss_bytes": 696369152,
+      "server_peak_rss_bytes": 848658432,
+      "server_cpu_seconds": 1.65,
+      "cgroup_current_bytes": 678567936,
+      "cgroup_peak_bytes": 831258624,
+      "cgroup_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "wrong_hash": {
+      "http_status": 409,
+      "response": {
+        "schema_version": 1,
+        "error": "config_mismatch"
+      }
+    },
+    "health_after": {
+      "schema_version": 1,
+      "status": "ready",
+      "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+      "model": "intfloat/multilingual-e5-base",
+      "profile": "e5-base-768-onnx-int8-v1",
+      "dimensions": 768
+    },
+    "metrics_after_requests": {
+      "server_current_rss_bytes": 698970112,
+      "server_peak_rss_bytes": 848658432,
+      "server_cpu_seconds": 1.72,
+      "cgroup_current_bytes": 684314624,
+      "cgroup_peak_bytes": 831258624,
+      "cgroup_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "memory_scope": "Server RSS/HWM from /proc/1; cgroup memory includes the small HTTP probe process"
+  },
+  "private_probe": {
+    "status": "passed",
+    "reference_file_sha256": "524a755b7cf9ad809ec99f986a810a1cb04ebf9fba6b43395f930ebcc3a1a1ab",
+    "reference_vectors_sha256": "8d9f51c9959d5890e6d6826eadec0960eeadafe25fb135db9ec2af1ff9b38a7d",
+    "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+    "inference_runtime_loaded": false
+  },
+  "status": "passed",
+  "run_url": "https://github.com/elconcept/juddges-compute/actions/runs/46807029657",
+  "job_id": 143207516199,
+  "artifact": {
+    "id": 15568814624,
+    "zip_sha256": "b0a7e9d9a6600f04834492e0a081415fc39e13bbef49ed9638d9232bc4a9016c",
+    "zip_bytes": 6795,
+    "expires_at_utc": "2026-12-09T04:05:32Z",
+    "receipt_sha256": "e0c82020d106979f67346e3ce0d1e5f10c0fc8715fe8fd0563fdb88f47829fcc"
+  },
+  "remaining_gates": [
+    "anonymous GHCR pull",
+    "E5 numerical CPU qualification",
+    "Polish UI/RAG acceptance",
+    "production corpus and NAS deployment"
+  ]
+}

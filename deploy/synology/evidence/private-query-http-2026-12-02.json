@@ -1,0 +1,411 @@
+{
+  "schema_version": 1,
+  "kind": "private-e5-http-validation",
+  "status": "passed",
+  "scope": "One authenticated HTTP contract run against the private Cloud Run E5 encoder using public test queries and one public example document",
+  "reported_at_utc": "2026-12-02T04:12:17.517918+00:00",
+  "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+  "client": {
+    "os": "Windows",
+    "runtime": "Python 3.12",
+    "authentication": "Audience-bound ID token from IAM Credentials using a dedicated probe identity"
+  },
+  "provenance": {
+    "private_input_report_sha256": "e1e1d04e56d1f8c96bf7b83ff9e0df7e4e5c518b1b83e9dad7d0167d9ebf94dc",
+    "private_input_logs_sha256": "9e46a921859915f9cd7f3932ddd20af0e2561c81ee40a878af3b4755dbdd5b97",
+    "private_service_readback_sha256": "f9e0058b345852e87010242ebceec04f14163a8280ed8289094f8c72403882bb",
+    "private_iam_cleanup_readback_sha256": "f9d63dfb79f1f490ead15fd00abb3aa2fc898577aa7e4db7a6e3e49ebeee0020",
+    "input_sha256": {
+      "config.json": "fd8e8b1704f59dd1ab89caea3fade824a372c914cdc73cb1a95c7e1f57533223",
+      "fp32_reference.json": "524a755b7cf9ad809ec99f986a810a1cb04ebf9fba6b43395f930ebcc3a1a1ab",
+      "private_http_probe.py": "81d8f8075982a40eaaa89a59cb0d1ee25086f42da47f1ec0ceca592e9e728f5e"
+    },
+    "related_build_receipt": "query-image-2026-12-02-health.json",
+    "build_source_commit": "9223ed5978d550b8b52c4cd3c09f12c979661c4b",
+    "build_workflow_commit": "339d2f38ab5ca4a41f5dec45b4c32049b096a9e1"
+  },
+  "service_readback": {
+    "generation": 3,
+    "ready": true,
+    "latest_revision_traffic_percent": 100,
+    "request_revision_matches_ready_revision": true,
+    "image_manifest_digest": "sha256:6176e2e0e7d13ff934805f483b61dc94e97596b64fd118988d55c40cb5062c23",
+    "resource_limits": {
+      "cpu": "2",
+      "memory": "4Gi"
+    },
+    "request_concurrency": 1,
+    "request_timeout_seconds": 60,
+    "startup_probe": {
+      "failureThreshold": 12,
+      "httpGet": {
+        "path": "/health",
+        "port": 8080
+      },
+      "periodSeconds": 10,
+      "timeoutSeconds": 1
+    }
+  },
+  "embeddings": [
+    {
+      "label": "first_authenticated_post",
+      "requested_at_utc": "2026-12-02T04:12:05.638451+00:00",
+      "http_status": 200,
+      "l2_norm": 0.9999999978981067,
+      "float32_le_sha256": "c91cd7a55872af59f70f2bed86221c167ad10948722c65353c76aa136f704d2c",
+      "receipt": {
+        "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+        "dimensions": 768,
+        "encoding": "float32",
+        "model": "intfloat/multilingual-e5-base",
+        "profile": "e5-base-768-onnx-int8-v1",
+        "schema_version": 1,
+        "task": "query",
+        "token_count": 24,
+        "truncated": false
+      },
+      "client_seconds": 10.391,
+      "service_request": {
+        "logged_at_utc": "2026-12-02T04:12:05.168938Z",
+        "method": "POST",
+        "path": "/v1/embedding",
+        "http_status": 200,
+        "server_seconds": 10.050076852
+      }
+    },
+    {
+      "label": "public_query_2",
+      "requested_at_utc": "2026-12-02T04:12:16.021647+00:00",
+      "http_status": 200,
+      "l2_norm": 0.9999999948539038,
+      "float32_le_sha256": "376b48fd15b111ef9f72b49d670c6b479b039ed2980dc363186199bf95e47aac",
+      "receipt": {
+        "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+        "dimensions": 768,
+        "encoding": "float32",
+        "model": "intfloat/multilingual-e5-base",
+        "profile": "e5-base-768-onnx-int8-v1",
+        "schema_version": 1,
+        "task": "query",
+        "token_count": 16,
+        "truncated": false
+      },
+      "client_seconds": 0.203,
+      "service_request": {
+        "logged_at_utc": "2026-12-02T04:12:15.467400Z",
+        "method": "POST",
+        "path": "/v1/embedding",
+        "http_status": 200,
+        "server_seconds": 0.014797913
+      }
+    },
+    {
+      "label": "public_query_3",
+      "requested_at_utc": "2026-12-02T04:12:16.223597+00:00",
+      "http_status": 200,
+      "l2_norm": 0.9999999997478849,
+      "float32_le_sha256": "58891c145a570c508bfcdc71db643aaf55f1a3b42cb5d1fb9205f407c07809b9",
+      "receipt": {
+        "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+        "dimensions": 768,
+        "encoding": "float32",
+        "model": "intfloat/multilingual-e5-base",
+        "profile": "e5-base-768-onnx-int8-v1",
+        "schema_version": 1,
+        "task": "query",
+        "token_count": 21,
+        "truncated": false
+      },
+      "client_seconds": 0.188,
+      "service_request": {
+        "logged_at_utc": "2026-12-02T04:12:15.660319Z",
+        "method": "POST",
+        "path": "/v1/embedding",
+        "http_status": 200,
+        "server_seconds": 0.015920251
+      }
+    },
+    {
+      "label": "warm_repeat",
+      "requested_at_utc": "2026-12-02T04:12:16.416425+00:00",
+      "http_status": 200,
+      "l2_norm": 0.9999999978981067,
+      "float32_le_sha256": "c91cd7a55872af59f70f2bed86221c167ad10948722c65353c76aa136f704d2c",
+      "receipt": {
+        "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+        "dimensions": 768,
+        "encoding": "float32",
+        "model": "intfloat/multilingual-e5-base",
+        "profile": "e5-base-768-onnx-int8-v1",
+        "schema_version": 1,
+        "task": "query",
+        "token_count": 24,
+        "truncated": false
+      },
+      "client_seconds": 0.187,
+      "service_request": {
+        "logged_at_utc": "2026-12-02T04:12:15.842414Z",
+        "method": "POST",
+        "path": "/v1/embedding",
+        "http_status": 200,
+        "server_seconds": 0.017670808
+      }
+    },
+    {
+      "label": "document",
+      "requested_at_utc": "2026-12-02T04:12:16.602317+00:00",
+      "http_status": 200,
+      "l2_norm": 0.9999999996668387,
+      "float32_le_sha256": "115e4436b27130773c6b5ec59b3056a82c4f6605a92307d0e15344e1257b2b03",
+      "receipt": {
+        "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+        "dimensions": 768,
+        "encoding": "float32",
+        "model": "intfloat/multilingual-e5-base",
+        "profile": "e5-base-768-onnx-int8-v1",
+        "schema_version": 1,
+        "task": "document",
+        "token_count": 27,
+        "truncated": false
+      },
+      "client_seconds": 0.172,
+      "service_request": {
+        "logged_at_utc": "2026-12-02T04:12:16.034079Z",
+        "method": "POST",
+        "path": "/v1/embedding",
+        "http_status": 200,
+        "server_seconds": 0.019582552
+      }
+    }
+  ],
+  "post_embedding_checks_in_order": [
+    {
+      "label": "wrong_hash",
+      "logged_at_utc": "2026-12-02T04:12:16.222192Z",
+      "method": "POST",
+      "path": "/v1/embedding",
+      "http_status": 409,
+      "server_seconds": 0.001522141,
+      "response": {
+        "schema_version": 1,
+        "error": "config_mismatch"
+      }
+    },
+    {
+      "label": "readiness",
+      "logged_at_utc": "2026-12-02T04:12:16.393311Z",
+      "method": "GET",
+      "path": "/health",
+      "http_status": 200,
+      "server_seconds": 0.001527167,
+      "receipt": {
+        "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+        "dimensions": 768,
+        "model": "intfloat/multilingual-e5-base",
+        "profile": "e5-base-768-onnx-int8-v1",
+        "schema_version": 1,
+        "status": "ready"
+      }
+    },
+    {
+      "label": "unauthenticated",
+      "logged_at_utc": "2026-12-02T04:12:16.550971Z",
+      "method": "POST",
+      "path": "/v1/embedding",
+      "http_status": 403,
+      "server_seconds": 0.0
+    }
+  ],
+  "fp32_reference": {
+    "schema_version": 1,
+    "model": "intfloat/multilingual-e5-base",
+    "model_revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+    "fp32_model_sha256": "84a4d426f7e87a6bf5bf195f0bae2c4a7d15f675b23ca96f42fab8326d7a77aa",
+    "query_prefix": "query: ",
+    "packages": {
+      "numpy": "2.3.5",
+      "onnxruntime": "1.23.2",
+      "tokenizers": "0.22.1"
+    },
+    "source_run": "https://github.com/elconcept/juddges-compute/actions/runs/46581641661",
+    "source_receipt_sha256": "9ea098a24f037bea07a1981c1fab871a9b3c8d9aa925465d8a319129238766f9",
+    "source_npy_sha256": "d307cc8933912692d4ca792b8b4d7bce61653b69ba11f58b0e5d6c581581fd60",
+    "selection": "First three rows, one per public query, from the nine batch-one query encodings",
+    "vectors_f32le_sha256": "8d9f51c9959d5890e6d6826eadec0960eeadafe25fb135db9ec2af1ff9b38a7d"
+  },
+  "query_fp32_comparisons": [
+    {
+      "cosine": 0.9775733369022612,
+      "max_abs_component_difference": 0.027933796867728233,
+      "query_index": 0
+    },
+    {
+      "cosine": 0.9839281415848927,
+      "max_abs_component_difference": 0.023463236168026924,
+      "query_index": 1
+    },
+    {
+      "cosine": 0.988750957595223,
+      "max_abs_component_difference": 0.017139531672000885,
+      "query_index": 2
+    }
+  ],
+  "query_fp32_observation_complete": true,
+  "repeat_vector_sha_matches": true,
+  "numerical_cpu_qualified": false,
+  "rag_ui_accepted": false,
+  "cold_start_correlation": {
+    "scope": "One correlated cold request. Client and server durations come from their respective clocks.",
+    "probe_report_alone_established_cold_start": false,
+    "trace_id_sha256": "d18cbd73fd44695c899dd0776c6e3bf8c5aa98a624266bb821c17838f83db25d",
+    "first_embedding_request_matches_client_trace": true,
+    "first_request_and_startup_events_share_revision_and_instance": true,
+    "first_embedding_request_logged_at_utc": "2026-12-02T04:12:05.168938Z",
+    "instance_started_at_utc": "2026-12-02T04:12:05.194059Z",
+    "instance_start_reason": "AUTOSCALING",
+    "encoder_started_at_utc": "2026-12-02T04:12:08.409052Z",
+    "startup_probe_succeeded_at_utc": "2026-12-02T04:12:15.235463Z",
+    "startup_probe_path": "/health",
+    "service_latency_seconds": 10.050076852,
+    "client_latency_seconds": 10.391,
+    "encoder_startup_receipt": {
+      "event": "e5_encoder_started",
+      "config_hash": "3cd2db2249eda8935a3bffc80561c0979b78bd1ae47b4b8c6ba2d4322477f39c",
+      "model": "intfloat/multilingual-e5-base",
+      "model_sha256": "31a95354bba92327ea360043820082efaf9eac1402fc755e49fa3d36701690aa",
+      "profile": "e5-base-768-onnx-int8-v1",
+      "hardware": {
+        "affinity": [
+          0,
+          1
+        ],
+        "cpu_models": [
+          "Intel(R) Xeon(R) CPU @ 2.60GHz"
+        ],
+        "flags": [
+          "3dnowprefetch",
+          "abm",
+          "adx",
+          "aes",
+          "apic",
+          "arat",
+          "arch_capabilities",
+          "avx",
+          "avx2",
+          "avx512_bitalg",
+          "avx512_vbmi2",
+          "avx512_vnni",
+          "avx512_vpopcntdq",
+          "avx512bw",
+          "avx512cd",
+          "avx512dq",
+          "avx512f",
+          "avx512ifma",
+          "avx512vbmi",
+          "avx512vl",
+          "bmi1",
+          "bmi2",
+          "clflush",
+          "clflushopt",
+          "clwb",
+          "cmov",
+          "constant_tsc",
+          "cpuid",
+          "cx16",
+          "cx8",
+          "de",
+          "erms",
+          "f16c",
+          "fma",
+          "fpu",
+          "fsgsbase",
+          "fsrm",
+          "fxsr",
+          "gfni",
+          "hle",
+          "ht",
+          "hypervisor",
+          "ibpb",
+          "ibrs",
+          "ibrs_enhanced",
+          "invpcid",
+          "lahf_lm",
+          "lm",
+          "mca",
+          "mce",
+          "md_clear",
+          "mmx",
+          "movbe",
+          "msr",
+          "mtrr",
+          "nonstop_tsc",
+          "nopl",
+          "nx",
+          "pae",
+          "pat",
+          "pcid",
+          "pclmulqdq",
+          "pdpe1gb",
+          "pge",
+          "pni",
+          "popcnt",
+          "pse",
+          "pse36",
+          "rdpid",
+          "rdrand",
+          "rdseed",
+          "rdtscp",
+          "rep_good",
+          "rtm",
+          "sep",
+          "sha_ni",
+          "smap",
+          "smep",
+          "ss",
+          "ssbd",
+          "sse",
+          "sse2",
+          "sse4_1",
+          "sse4_2",
+          "ssse3",
+          "stibp",
+          "syscall",
+          "tsc",
+          "tsc_adjust",
+          "tsc_known_freq",
+          "umip",
+          "vaes",
+          "vme",
+          "vpclmulqdq",
+          "x2apic",
+          "xgetbv1",
+          "xsave",
+          "xsavec",
+          "xsaveopt",
+          "xsaves",
+          "xtopology"
+        ]
+      },
+      "runtime": {
+        "packages": {
+          "numpy": "2.3.5",
+          "onnxruntime": "1.23.2",
+          "tokenizers": "0.22.1"
+        },
+        "python": "3.12.16"
+      }
+    }
+  },
+  "credential_lifecycle": {
+    "http_wrapper_changed_iam": false,
+    "service_account_key_created": false,
+    "operator_temporary_token_role": "roles/iam.serviceAccountOpenIdTokenCreator",
+    "operator_temporary_token_role_removed": true,
+    "probe_identity_policy_empty_after_cleanup": true
+  },
+  "remaining_gates": [
+    "numerical CPU qualification",
+    "Polish UI/RAG acceptance",
+    "production corpus completion and NAS deployment"
+  ]
+}

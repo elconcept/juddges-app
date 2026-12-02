@@ -1,5 +1,26 @@
 # JuDDGES — incremental deployment changelog
 
+## 2026-12-02 — private query HTTP probe passed
+
+- [Query image run 46807029657](https://github.com/elconcept/juddges-compute/actions/runs/46807029657)
+  passed the packaged-reference check and actual isolated HTTP smoke on
+  two CPUs and 4 GiB. Retained its original native artifact ZIP and the
+  exact image manifest digest in
+  [the image receipt](deploy/synology/evidence/query-image-2026-12-02-health.json).
+- The deployed private encoder then passed five authenticated embedding
+  requests with finite normalized 768-dimensional vectors, an identical
+  repeated vector, HTTP 409 for a wrong configuration hash, full readiness
+  at `/health`, and HTTP 403 for an unauthenticated request. Service readback
+  binds these observations to the tested image. The temporary token-minting
+  permission was removed and its empty policy verified.
+- [The sanitized HTTP receipt](deploy/synology/evidence/private-query-http-2026-12-02.json)
+  records one request correlated with a new instance and startup logs:
+  10.391 seconds at the client and 10.050 seconds in the service. Subsequent
+  client query calls took 0.187–0.203 seconds. Three query comparisons with
+  the pinned FP32 reference produced cosine values of 0.97757–0.98875.
+  These observations leave numerical CPU qualification and Polish UI/RAG
+  acceptance pending; they do not enable full corpus Map.
+
 ## 2026-12-02 — remote query encoder health path
 
 - The authenticated Cloud Run probe received five JSON embedding responses
@@ -10,7 +31,7 @@
 - The encoder now serves readiness at `/health`, with `/healthz` retained
   for existing local probes. The private probe checks HTTP status before
   decoding health JSON and still requires the full readiness identity and
-  unauthenticated access rejection. A deployed rerun on `/health` is pending.
+  unauthenticated access rejection. The deployed rerun is recorded above.
 
 ## 2026-12-02 — hosted synthetic offsite restore verified
 
