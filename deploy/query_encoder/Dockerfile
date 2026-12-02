@@ -30,7 +30,7 @@ COPY deploy/synology/evidence/source-files.json deploy/synology/evidence/id-audi
 RUN python -c "from scripts.corpus.core import configuration, digest; from scripts.corpus.cpu_e5 import MODEL, download_assets; cfg = configuration(MODEL); download_assets(cfg, '/opt/e5-model', tokenizer_only=False); print('baked_config_hash=' + digest(cfg))" \
     && chmod -R a=rX /opt/e5-model
 
-COPY deploy/query_encoder/server.py /app/deploy/query_encoder/server.py
+COPY deploy/query_encoder/server.py deploy/query_encoder/private_http_probe.py deploy/query_encoder/fp32_reference.json /app/deploy/query_encoder/
 USER 65534:65534
 EXPOSE 8080
 CMD ["python", "-m", "deploy.query_encoder.server"]

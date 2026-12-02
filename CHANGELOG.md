@@ -1,5 +1,23 @@
 # JuDDGES — incremental deployment changelog
 
+## 2026-12-02 — fresh PG ownership and packaged private HTTP probe
+
+- Hosted run 46798096790 passed 95 real PostgreSQL/deployment cases and the
+  complete six-image stack smoke. The synthetic offsite run loaded and sealed
+  PostgreSQL and created the native Meili snapshot, then correctly rejected
+  mixed ownership during packing. Retained the exact tested-image receipt.
+- Initialize the one fresh empty PG mount with both numeric IDs from its
+  pinned local image before startup. The upstream entrypoint changes only
+  the owner, leaving a root-created mount's group unchanged. The packer and
+  activation ownership guards remain intact. Root verified all 48 offsite
+  tests; independent review accepted the correction. Hosted restore is pending.
+- Package the reviewed private HTTP probe and checksummed public FP32 vectors
+  inside the query image. Its module entry point avoids the observed GCP MCP
+  preflight argument-splitting bug. It uses its own metadata identity, emits
+  sanitized observations and loads no local inference runtime. Root verified
+  14 API/probe tests and the independent review passed. The image build and
+  actual private invocation remain separate gates.
+
 ## 2026-12-02 — explicit external loading and isolated snapshot pilot fix
 
 - Hosted run 46795515973 passed all 79 PostgreSQL/deployment integration cases,

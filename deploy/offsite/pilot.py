@@ -207,6 +207,18 @@ def register_secrets(commands, values):
                             if any(part in name for part in ("PASSWORD", "SECRET", "KEY", "_DB_URL", "REDIS_URL")))
 
 
+def prepare_pg_directory(commands, path, image):
+    path = seed.checked_path(path)
+    seed.require(path.is_dir() and not any(path.iterdir()), "pilot PostgreSQL directory must be empty")
+    identity = commands.run(["docker", "run", "--rm", "--pull=never", "--platform", "linux/amd64",
+                             "--network", "none", "--read-only", "--log-driver", "none", "--user", "postgres",
+                             "--entrypoint", "sh", image, "-ec", "id -u; id -g"]).strip()
+    seed.require(re.fullmatch(r"[1-9][0-9]*\n[1-9][0-9]*", identity), "invalid PostgreSQL image user or group")
+    uid, gid = map(int, identity.splitlines())
+    # The upstream entrypoint changes the owner of PGDATA but preserves its group.
+    os.chown(path, uid, gid, follow_symlinks=False)
+
+
 def pg_socket_sql(commands, path, image, sql, extra_env=None):
     args = ["docker", "run", "--rm", "-i", "--pull=never", "--platform", "linux/amd64",
             "--network", "none", "--read-only", "--log-driver", "none", "--user", "postgres",
@@ -290,6 +302,7 @@ def run_pilot(work, image_manifest, image_overrides, source_revision, report):
         register_secrets(commands, values)
         values["TUNNEL_NETWORK"] = network
         envfile.write_text("".join(name + "=" + value + "\n" for name, value in values.items()))
+        prepare_pg_directory(commands, work / "builder/pg", images["postgres"])
         os.chown(work / "builder/meili", 1000, 1000)
         (work / "snapshots").mkdir(mode=0o700)
         os.chown(work / "snapshots", 1000, 1000)

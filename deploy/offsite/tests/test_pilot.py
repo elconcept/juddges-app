@@ -2,6 +2,7 @@ import contextlib
 import copy
 import importlib.util
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -39,6 +40,40 @@ class PilotTests(unittest.TestCase):
             self.assertNotIn("ports", service)
         self.assertTrue(override["networks"]["private"]["internal"])
         self.assertIn("--data-checksums", override["services"]["juddges-postgres"]["environment"]["POSTGRES_INITDB_ARGS"])
+
+    def test_pilot_sets_both_postgres_ids_on_the_empty_mount_before_start(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            work, report = root / "work", root / "report.json"
+            manifest, overrides = root / "images.json", root / "overrides.json"
+            seed.write_json(manifest, self.manifest)
+            seed.write_json(overrides, self.overrides)
+            real_run = pilot.Commands.run
+
+            def at_command_boundary(commands, args, **kwargs):
+                if args[0] == "git":
+                    return self.manifest["source_sha"]
+                if args[0] == sys.executable:
+                    return real_run(commands, args, **kwargs)
+                if args[:2] == ["docker", "run"]:
+                    self.assertIn(self.images["postgres"], args)
+                    self.assertIn("--pull=never", args)
+                    return "1234\n2345\n"
+                if "up" in args:
+                    pgdata = work / "builder/pg"
+                    self.assertEqual([], list(pgdata.iterdir()))
+                    chown.assert_any_call(pgdata, 1234, 2345, follow_symlinks=False)
+                    raise seed.SeedError("fixture stack reached startup with the expected PostgreSQL owner")
+                return ""
+
+            env = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"}
+            with (patch.dict(os.environ, env), patch.object(os, "geteuid", return_value=0),
+                  patch.object(os, "chown") as chown,
+                  patch.object(pilot.Commands, "run", autospec=True, side_effect=at_command_boundary),
+                  self.assertRaisesRegex(seed.SeedError, "inspect the sanitized report")):
+                pilot.run_pilot(work, manifest, overrides, self.manifest["source_sha"], report)
+            self.assertEqual("fixture stack reached startup with the expected PostgreSQL owner",
+                             seed.read_json(report)["error"])
 
     def test_loopback_listener_forwards_both_directions_and_closes(self):
         with socket.socket() as upstream:

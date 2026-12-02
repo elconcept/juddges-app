@@ -1,61 +1,61 @@
 {
   "schema_version": 1,
-  "scope": "Actual hosted SQL contracts, six image builds and disposable stack smoke; offsite synthetic restore failed before corpus load",
+  "scope": "Actual hosted SQL contracts, six image builds and disposable stack smoke; offsite synthetic load/seal/Meili snapshot reached packing, which rejected mixed PG ownership",
   "source_repository": "elconcept/juddges-app",
-  "source_commit": "31d79f7858a239c52fefe30014c0bf944b2939fd",
+  "source_commit": "72dab1cef3a63a934342364b0a25dfb7d50cdfec",
   "workflow_repository": "elconcept/juddges-compute",
-  "workflow_commit": "96494b1698af199c1da6fca6b59598d50827fea9",
-  "run_id": 46795515973,
-  "run_url": "https://github.com/elconcept/juddges-compute/actions/runs/46795515973",
+  "workflow_commit": "fa7bace639634268171eebea9d4f4a3e917262ad",
+  "run_id": 46798096790,
+  "run_url": "https://github.com/elconcept/juddges-compute/actions/runs/46798096790",
   "jobs": [
     {
-      "id": 143168548587,
+      "id": 143177121278,
       "name": "contracts",
       "conclusion": "success"
     },
     {
-      "id": 143169888901,
-      "name": "build (postgres)",
-      "conclusion": "success"
-    },
-    {
-      "id": 143169888965,
+      "id": 143178166604,
       "name": "build (auth)",
       "conclusion": "success"
     },
     {
-      "id": 143169888984,
-      "name": "build (gateway)",
-      "conclusion": "success"
-    },
-    {
-      "id": 143169889007,
-      "name": "build (backend)",
-      "conclusion": "success"
-    },
-    {
-      "id": 143169889014,
-      "name": "build (postgrest)",
-      "conclusion": "success"
-    },
-    {
-      "id": 143169889089,
+      "id": 143178166607,
       "name": "build (meilisearch)",
       "conclusion": "success"
     },
     {
-      "id": 143170428997,
+      "id": 143178166613,
+      "name": "build (gateway)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143178166632,
+      "name": "build (postgrest)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143178166706,
+      "name": "build (postgres)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143178166712,
+      "name": "build (backend)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143178784475,
       "name": "smoke",
       "conclusion": "success"
     },
     {
-      "id": 143171169683,
+      "id": 143179395353,
       "name": "offsite-pilot",
       "conclusion": "failure"
     }
   ],
   "contracts": {
-    "deployment_pytest_passed": 79,
+    "deployment_pytest_passed": 95,
     "deployment_subtests_passed": 15,
     "corpus_unittest_passed": 60,
     "synology_unittest_passed": 13,
@@ -63,18 +63,18 @@
     "remote_e5_and_prebuilt_startup_step": "passed"
   },
   "tested_images": {
-    "artifact_id": 15564228594,
-    "zip_sha256": "fbf0c3f49faa929c6e3784feffbbac7efcb40c0cd39da85d242811f1d727c85a",
-    "zip_bytes": 1680,
-    "expires_at_utc": "2026-12-09T02:36:13Z",
+    "artifact_id": 15566065934,
+    "zip_sha256": "835550bccca285c4ae07496fd1dbedbcb397c9f4d6f9a3ffaff87d442bd965a0",
+    "zip_bytes": 1675,
+    "expires_at_utc": "2026-12-09T02:55:44Z",
     "access": "authenticated CI pull only"
   },
   "offsite_synthetic_pilot": {
     "outcome": "failed",
-    "phase": "create fresh isolated fixture stack",
-    "reason": "Docker did not publish the requested ports because both pilot services were attached exclusively to internal networks; corrected pilot uses scoped host loopback relays.",
-    "artifact_id": 15564457800,
-    "zip_sha256": "f901f01c856be7d8002ed9a2c2ff2680d3bcbe7e6c201fa9043f8f4c75b5b076"
+    "phase": "pack and restore whole volumes into a second new directory",
+    "reason": "The empty root-created PG bind mount retained the root group after the upstream entrypoint changed only its owner; cluster entries had the postgres group. The packer correctly refused mixed ownership. The corrected pilot sets both IDs on its fresh empty directory before startup.",
+    "artifact_id": 15564758075,
+    "zip_sha256": "cc026a79794e53975f29f8ca90c92d331639cf82409687db16e621c688176607"
   },
   "not_evidence_of": [
     "completed offsite seed",

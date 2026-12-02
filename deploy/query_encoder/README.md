@@ -110,6 +110,23 @@ separate integration steps. The intended initial hosting settings are private
 access, minimum instances zero, maximum instances one, two vCPU and concurrency
 one; the image itself does not create or alter any cloud resource.
 
+## Private HTTP probe job
+
+Run the probe as a separate one-task Cloud Run Job using the image digest.
+Use the job's own service account with permission to invoke the private
+encoder. Set the command to `python` and its arguments to `-m` and
+`deploy.query_encoder.private_http_probe`. Set `E5_QUERY_URL` to the encoder's
+default HTTPS `run.app` origin and `CORPUS_CONFIG_HASH` to the full canonical
+hash. The probe module and reference live under `/app/deploy/query_encoder/`
+in the image. Cloud Run injects the execution name automatically.
+
+The probe verifies the packaged public FP32 reference's file and vector
+checksums and model provenance before obtaining an audience-bound ID token
+from its job metadata identity. It makes the first authenticated embedding
+request before polling health, checks a repeat request and the private service
+contract, and prints a sanitized measurement report. Correlate that report
+with the actual revision's startup logs before claiming a cold observation.
+
 ## Focused offline tests
 
 The app factory accepts an injected encoder. These tests use ASGI transport,
@@ -118,7 +135,7 @@ model inference or network. A small isolated environment is sufficient:
 
 ```bash
 python -m pip install starlette==1.10.0 httpx==0.28.1
-python -m unittest tests.deployment.test_query_encoder_api -v
+python -m unittest tests.deployment.test_query_encoder_api tests.deployment.test_private_http_probe -v
 ```
 
 They cover full hash binding, startup failure, strict single-text requests,
