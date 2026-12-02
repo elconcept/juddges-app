@@ -174,7 +174,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
       return new NextResponse(readable, {
         headers: {
-          'Content-Type': 'text/event-stream',
+          'Content-Type': 'text/event-stream; charset=utf-8',
           'Cache-Control': 'no-cache',
           'Connection': 'keep-alive',
         },

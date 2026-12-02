@@ -1,5 +1,18 @@
 # JuDDGES — incremental deployment changelog
 
+## 2026-12-02 — Polish chat stream and citation grounding fixes
+
+- The pilot browser rendered valid Polish text, but Chromium's response-body
+  capture misdecoded the stream without an explicit charset. The chat
+  endpoint now declares UTF-8 for SSE and forwards the same body bytes.
+- The pilot answer followed a format that required a legal-basis section.
+  Its cited decision did not supply the statutes or the fee classification
+  asserted in that section. The shared legal prompt now gives source
+  fidelity precedence over required sections and minimum length. For factual
+  questions about a specific decision, it directs chat to answer with the
+  requested supported facts and cite each claim.
+- The real Polish UI/RAG rerun and citation review are pending.
+
 ## 2026-12-02 — private query HTTP probe passed
 
 - [Query image run 46807029657](https://github.com/elconcept/juddges-compute/actions/runs/46807029657)

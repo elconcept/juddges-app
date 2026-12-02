@@ -17,7 +17,7 @@ jest.mock('@/lib/supabase/server', () => ({
 jest.mock('@/lib/logger', () => ({
   __esModule: true,
   default: {
-    child: jest.fn(() => ({ error: jest.fn() })),
+    child: jest.fn(() => ({ error: jest.fn(), info: jest.fn() })),
   },
   logger: { error: jest.fn() },
 }));
@@ -387,6 +387,33 @@ describe('authenticated AI BFF contracts', () => {
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: 'API route not found' });
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('streams chat as explicitly UTF-8 SSE without altering the upstream bytes', async () => {
+    process.env.API_BASE_URL = 'http://backend.test';
+    const payload = new TextEncoder().encode(
+      'event: data\ndata: {"answer":"Sąd uchylił zaskarżoną decyzję [1]."}\n\nevent: end\ndata: \n\n',
+    );
+    (global.fetch as jest.Mock).mockResolvedValueOnce(
+      new Response(payload, { headers: { 'Content-Type': 'text/event-stream' } }),
+    );
+
+    const { POST } = await import('@/app/api/chat/route');
+    const response = await POST(
+      new NextRequest('http://localhost/api/chat?stream=true', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: 'Co orzekł sąd?' }),
+      }),
+    );
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://backend.test/chat/stream',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(response.status).toBe(200);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(payload);
+    expect(response.headers.get('content-type')).toBe('text/event-stream; charset=utf-8');
   });
 
   describe('/api/qa/stream', () => {
