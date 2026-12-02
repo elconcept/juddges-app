@@ -54,8 +54,8 @@ class QueryEncoderApiTests(unittest.IsolatedAsyncioTestCase):
     async def test_health_never_infers_and_raw_tasks_delegate_without_another_prefix(self):
         encoder = FixtureEncoder()
         async with self.client(encoder) as client:
-            for _ in range(3):
-                response = await client.get("/healthz")
+            for path in ("/health", "/health", "/healthz"):
+                response = await client.get(path)
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.json()["config_hash"], self.hash)
             self.assertEqual(encoder.calls, [])
@@ -94,7 +94,7 @@ class QueryEncoderApiTests(unittest.IsolatedAsyncioTestCase):
             async with app.router.lifespan_context(app):
                 async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://fixture") as client:
                     for _ in range(3):
-                        self.assertEqual((await client.get("/healthz")).status_code, 200)
+                        self.assertEqual((await client.get("/health")).status_code, 200)
             output.assert_called_once()
             receipt = json.loads(output.call_args.args[0])
         self.assertEqual(threads[0], threads[1])
@@ -191,7 +191,7 @@ class QueryEncoderApiTests(unittest.IsolatedAsyncioTestCase):
                 app = api.create_app(expected_config_hash=expected)
                 async with app.router.lifespan_context(app):
                     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://fixture") as client:
-                        self.assertEqual((await client.get("/healthz")).status_code, 503)
+                        self.assertEqual((await client.get("/health")).status_code, 503)
                         response = await client.post("/v1/embedding", json=self.payload())
                         self.assertEqual(response.status_code, 503)
                         self.assertNotIn("private startup details", response.text)
@@ -216,7 +216,7 @@ class QueryEncoderApiTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(await asyncio.to_thread(encoder.started.wait, 2))
                 second = await client.post("/v1/embedding", json=self.payload())
                 self.assertEqual(second.status_code, 503)
-                self.assertEqual((await client.get("/healthz")).status_code, 200)
+                self.assertEqual((await client.get("/health")).status_code, 200)
             finally:
                 encoder.release.set()
             self.assertEqual((await first).status_code, 200)

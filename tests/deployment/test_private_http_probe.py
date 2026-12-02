@@ -47,6 +47,7 @@ class ProbeTests(unittest.TestCase):
         result = probe.run_probe(CFG, HASH, ORIGIN, REFERENCE, request=self.handler(calls))
         self.assertEqual(result['status'], 'passed')
         self.assertEqual(calls[1][0], ORIGIN + '/v1/embedding')
+        self.assertEqual(calls[-2][0], ORIGIN + '/health')
         self.assertEqual(len(result['embeddings']), 5)
         self.assertTrue(result['query_fp32_observation_complete'])
         self.assertEqual([x['cosine'] for x in result['query_fp32_comparisons']], [1.0] * 3)
@@ -62,6 +63,17 @@ class ProbeTests(unittest.TestCase):
     def test_anonymous_success_is_a_failure(self):
         with self.assertRaises(ValueError):
             probe.run_probe(CFG, HASH, ORIGIN, REFERENCE, request=self.handler([], public=True))
+
+    def test_non_json_health_http_failure_is_a_contract_error(self):
+        success = self.handler([])
+
+        def request(url, body=None, headers=None, timeout=70):
+            if url in (ORIGIN + '/health', ORIGIN + '/healthz'):
+                return 404, b'<html>Not found</html>'
+            return success(url, body, headers, timeout)
+
+        with self.assertRaisesRegex(ValueError, 'private query probe contract failed'):
+            probe.run_probe(CFG, HASH, ORIGIN, REFERENCE, request=request)
 
     def test_reads_baked_reference_from_any_directory_and_rejects_modified_bytes(self):
         cfg = configuration(MODEL)

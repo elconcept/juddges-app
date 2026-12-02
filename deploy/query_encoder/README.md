@@ -40,7 +40,7 @@ the task prefix and special tokens.
 
 | Status | Meaning |
 |---|---|
-| `200` | Valid embedding, or locally ready `/healthz` |
+| `200` | Valid embedding, or ready `/health` |
 | `400` | Malformed UTF-8/JSON, duplicate JSON key or non-finite JSON constant |
 | `408` | Request body did not arrive within five seconds |
 | `409` | Request hash differs from the complete canonical hash |
@@ -60,12 +60,17 @@ imports. A second simultaneous embedding request receives `503`; no inference
 queue grows behind it. If an HTTP request is cancelled while native inference
 continues, its slot stays occupied until the native call finishes.
 
-`GET /healthz` reads local startup readiness and identity. It makes no encoder
+`GET /health` reads local startup readiness and identity. It makes no encoder
 call or external request. Readiness means that the configured full hash matches
 and the shared encoder has verified its local assets/runtime and loaded its
 session. **It does not certify numerical quality on the actual CPU.** The
 real deployment pilot must qualify the selected graph and hardware before user
 traffic or full corpus Map. There is no synthetic hardware-approval boolean.
+
+Use `/health` for Cloud Run startup probes and authenticated HTTP checks.
+The legacy `/healthz` route is available inside the container. Cloud Run
+recommends avoiding external paths ending in `z` because some are reserved.
+[Cloud Run reserved URL paths](https://docs.cloud.google.com/run/docs/known-issues#reserved-url-paths)
 
 ## Image and startup
 
@@ -102,7 +107,7 @@ bind the published port only to localhost:
 ```bash
 docker run --rm --cpus=2 -p 127.0.0.1:8080:8080 \
   -e CORPUS_CONFIG_HASH juddges-query-encoder
-curl --fail http://127.0.0.1:8080/healthz
+curl --fail http://127.0.0.1:8080/health
 ```
 
 Cloud deployment, IAM, image publication and real hardware qualification are

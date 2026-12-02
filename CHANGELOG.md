@@ -1,5 +1,17 @@
 # JuDDGES — incremental deployment changelog
 
+## 2026-12-02 — remote query encoder health path
+
+- The authenticated Cloud Run probe received five JSON embedding responses
+  with HTTP 200 and a JSON hash-mismatch response with HTTP 409. The external
+  `/healthz` request returned HTTP 404 with a non-JSON body. Cloud Run
+  recommends avoiding external paths ending in `z` because some are reserved.
+  [Cloud Run reserved URL paths](https://docs.cloud.google.com/run/docs/known-issues#reserved-url-paths)
+- The encoder now serves readiness at `/health`, with `/healthz` retained
+  for existing local probes. The private probe checks HTTP status before
+  decoding health JSON and still requires the full readiness identity and
+  unauthenticated access rejection. A deployed rerun on `/health` is pending.
+
 ## 2026-12-02 — hosted synthetic offsite restore verified
 
 - [Hosted run 46802730757](https://github.com/elconcept/juddges-compute/actions/runs/46802730757)

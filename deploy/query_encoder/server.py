@@ -203,7 +203,8 @@ def create_app(*, encoder=None, expected_config_hash=None, model_dir=None):
             if future.done() and state.inference is future:
                 state.inference = None
 
-    app = Starlette(routes=[Route("/healthz", health, methods=["GET"]),
+    app = Starlette(routes=[Route("/health", health, methods=["GET"]),
+                           Route("/healthz", health, methods=["GET"]),
                            Route("/v1/embedding", embedding, methods=["POST"])], lifespan=lifespan)
     app.state.ready = False
     return app

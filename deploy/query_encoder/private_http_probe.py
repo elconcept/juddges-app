@@ -129,11 +129,12 @@ def run_probe(cfg, config_hash, origin, reference, *, request=http):
     status, raw = request(origin + '/v1/embedding', body=wrong, headers=headers, timeout=10)
     require(status == 409 and json.loads(raw) == {'schema_version': 1, 'error': 'config_mismatch'})
     report['wrong_hash_status'] = status
-    status, raw = request(origin + '/healthz', headers=headers, timeout=10)
+    status, raw = request(origin + '/health', headers=headers, timeout=10)
+    require(status == 200)
     expected = {'schema_version': 1, 'status': 'ready', 'config_hash': config_hash,
                 'model': cfg['model'], 'profile': cfg['profile'], 'dimensions': cfg['dimensions']}
     health = json.loads(raw)
-    require(status == 200 and isinstance(health, dict) and set(health) == set(expected))
+    require(isinstance(health, dict) and set(health) == set(expected))
     require(all(type(health[k]) is type(v) and health[k] == v for k, v in expected.items()))
     report['health'] = health
     anonymous = json.dumps({'schema_version': 1, 'config_hash': config_hash, 'task': 'query', 'text': queries[0]}).encode()
