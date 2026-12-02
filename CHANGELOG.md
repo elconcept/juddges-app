@@ -1,5 +1,23 @@
 # JuDDGES — incremental deployment changelog
 
+## 2026-12-02 — hosted query image and Compose contract correction
+
+- Published and exercised the actual E5 query image in hosted run 46794222277.
+  The isolated Bookworm container used two CPUs and 4 GiB with no external
+  network. Three authored Polish queries and one document returned valid
+  768-component receipts; a wrong configuration hash returned HTTP 409.
+  The server peak RSS was 851,824,640 bytes and no cgroup OOM was observed.
+- Verified an anonymous pull of the exact temporary registry manifest, then
+  published the same manifest to GHCR. Retained the original small receipt ZIP
+  with its native Actions SHA-256 and source/workflow revisions. GHCR anonymous
+  access, Cloud Run latency and Polish UI/RAG acceptance remain separate checks.
+- Corrected the Compose-to-runtime test harness to pass each service's complete
+  rendered environment, including its Vertex provider. Hosted run 46794222265
+  passed 77 integration cases but exposed two fixtures that copied only the
+  model and therefore incorrectly inherited the process's default provider.
+  Production profile validation is unchanged; the corrected hosted rerun and
+  physical PostgreSQL/Meili snapshot pilot are still pending.
+
 ## 2026-12-01 — resumable free CPU corpus implementation
 
 - Added the separate E5/ONNX profile, token-safe UTF-8 windows and the same

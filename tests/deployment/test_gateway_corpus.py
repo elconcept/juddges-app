@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 import httpx
 import pytest
@@ -110,7 +111,7 @@ def test_gateway_preserves_escaped_nsa_source_id(request, tmp_path):
 
 @pytest.mark.parametrize("model", [DEFAULT_MODEL, GEMINI_MODEL])
 def test_rendered_model_binds_both_services_to_runtime_profile(
-    request, tmp_path, model, monkeypatch
+    request, tmp_path, model
 ):
     from app.search_v2.pg_engine import PgVectorSettings
     from juddges_search.corpus_profile import CorpusProfileError, check_corpus_profile
@@ -139,6 +140,7 @@ def test_rendered_model_binds_both_services_to_runtime_profile(
         )
     )
     env = dict(os.environ, GITHUB_SHA="a" * 40)
+    env.pop("EMBEDDING_PROVIDER", None)
     env.pop("EMBEDDING_MODEL", None)
     if model != DEFAULT_MODEL:
         env["EMBEDDING_MODEL"] = model
@@ -167,19 +169,20 @@ def test_rendered_model_binds_both_services_to_runtime_profile(
             env=env,
         )
     )
-    for service in ("backend", "worker"):
-        assert rendered["services"][service]["environment"]["EMBEDDING_MODEL"] == model
-    monkeypatch.setenv("DATABASE_URL", "postgresql://localhost/fixture")
-    monkeypatch.setenv(
-        "EMBEDDING_MODEL",
-        rendered["services"]["backend"]["environment"]["EMBEDDING_MODEL"],
-    )
     db = request.getfixturevalue("conn")
     apply_profile(db)
     seed(db)
     db.execute("UPDATE juddges_corpus.profile SET model=%s", (model,))
     db.row_factory = dict_row
-    assert check_corpus_profile(db, PgVectorSettings.from_env().model) == "a" * 64
+    for service in ("backend", "worker"):
+        service_env = rendered["services"][service]["environment"]
+        assert service_env["EMBEDDING_PROVIDER"] == "vertex"
+        assert service_env["EMBEDDING_MODEL"] == model
+        with patch.dict(os.environ, service_env, clear=True):
+            settings = PgVectorSettings.from_env()
+        assert (
+            check_corpus_profile(db, settings.model, settings.config_hash) == "a" * 64
+        )
     with pytest.raises(CorpusProfileError, match="differs"):
         check_corpus_profile(
             db, GEMINI_MODEL if model == DEFAULT_MODEL else DEFAULT_MODEL
