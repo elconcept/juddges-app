@@ -15,6 +15,7 @@ from .core import (
     asset,
     canonical,
     digest,
+    profile_windows,
     release_tag,
     sha,
     totals,
@@ -114,7 +115,7 @@ def document(row, source, ordinal):
 
 def count(text, cfg):
     result = dict.fromkeys(COUNTERS, 0)
-    for start, end, content in windows(text, cfg["window_bytes"], cfg["overlap_bytes"]):
+    for start, end, content in profile_windows(text, cfg):
         result["chunks"] += 1
         result["input_characters"] += len(content)
         result["input_bytes"] += end - start

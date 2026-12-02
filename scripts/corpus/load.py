@@ -42,10 +42,10 @@ from .core import (
     canonical,
     configuration,
     digest,
+    profile_windows,
     release_tag,
     sha,
     totals,
-    windows,
 )
 from .mapping import CHUNK_SCHEMA
 from .prepare import DOC_SCHEMA, contains_nul, count
@@ -257,6 +257,43 @@ class MeiliClient:
             )
         if not all((api_key, access_id, access_secret)):
             raise ValueError("Meili and Cloudflare Access credentials are required")
+        self._open(
+            url, api_key,
+            {"CF-Access-Client-Id": access_id, "CF-Access-Client-Secret": access_secret},
+            index=index, transport=transport, poll_interval=poll_interval,
+            task_timeout=task_timeout,
+        )
+
+    @classmethod
+    def for_offsite(
+        cls, url, api_key, *, index="judgments", transport=None,
+        poll_interval=1, task_timeout=3600,
+    ):
+        """Direct loopback access on the disposable external index builder.
+
+        This entrypoint never accepts a remote host or a gateway URL. Publish
+        the builder's Meili port on loopback only; its key stays local.
+        """
+        parsed = urlsplit(url)
+        if (
+            parsed.scheme != "http"
+            or parsed.hostname not in {"127.0.0.1", "::1"}
+            or parsed.port is None
+            or parsed.path not in {"", "/"}
+            or parsed.query or parsed.fragment or parsed.username or parsed.password
+        ):
+            raise ValueError("offsite Meili must use an explicit HTTP loopback port")
+        if not api_key:
+            raise ValueError("offsite Meili key is required")
+        instance = cls.__new__(cls)
+        instance._open(
+            url.rstrip("/") + "/", api_key, {}, index=index,
+            transport=transport, poll_interval=poll_interval,
+            task_timeout=task_timeout,
+        )
+        return instance
+
+    def _open(self, url, api_key, headers, *, index, transport, poll_interval, task_timeout):
         self.index = safe(index)
         self.poll_interval = poll_interval
         self.task_timeout = task_timeout
@@ -268,8 +305,7 @@ class MeiliClient:
             follow_redirects=False,
             headers={
                 "Authorization": "Bearer " + api_key,
-                "CF-Access-Client-Id": access_id,
-                "CF-Access-Client-Secret": access_secret,
+                **headers,
             },
         )
 
@@ -845,11 +881,7 @@ class CorpusLoader:
             def expected_rows():
                 for doc in documents:
                     for index, (start, end, content) in enumerate(
-                        windows(
-                            doc["full_text"],
-                            self.cfg["window_bytes"],
-                            self.cfg["overlap_bytes"],
-                        )
+                        profile_windows(doc["full_text"], self.cfg)
                     ):
                         yield {
                             "id": str(

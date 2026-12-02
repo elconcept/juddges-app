@@ -40,6 +40,11 @@ def sha(path):
 
 
 def configuration(model="text-multilingual-embedding-002"):
+    if model == "intfloat/multilingual-e5-base":
+        profile = json.loads(
+            (Path(__file__).parent / "profiles/e5-base-768-onnx-int8-v1.json").read_text()
+        )
+        return dict(configuration(), **profile)
     if model not in ("text-multilingual-embedding-002", "gemini-embedding-001"):
         raise ValueError("unsupported embedding profile")
     return {
@@ -120,6 +125,17 @@ def windows(text, size=1800, overlap=160):
 
 def totals(items):
     return {key: sum(item[key] for item in items) for key in COUNTERS}
+
+
+def profile_windows(text, cfg):
+    if cfg.get("provider") == "vertex":
+        yield from windows(text, cfg["window_bytes"], cfg["overlap_bytes"])
+    elif cfg.get("provider") == "onnxruntime":
+        from .cpu_e5 import token_windows
+
+        yield from token_windows(text, cfg)
+    else:
+        raise ValueError("unsupported embedding provider for corpus windows")
 
 
 def asset(tag, path):

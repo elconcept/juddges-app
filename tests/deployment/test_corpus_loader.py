@@ -14,6 +14,7 @@ import struct
 import subprocess
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import psycopg
@@ -321,6 +322,85 @@ def test_binary_copy_roundtrips_half_values_offsets_and_all_metadata(pg, tmp_pat
     assert options(conn) == before
 
 
+def test_cpu_prepare_map_copy_preserves_token_bounded_text_and_empty_document(
+    pg, tmp_path, monkeypatch
+):
+    """Exercise the shared CPU chunk contract through a real binary COPY."""
+    from scripts.corpus import core, cpu_e5, cpu_mapping, prepare
+
+    class CharacterTokenizer:
+        def encode(self, text):
+            return SimpleNamespace(ids=[0, *[ord(char) + 10 for char in text], 2])
+
+    tokenizer = CharacterTokenizer()
+    monkeypatch.setattr(cpu_e5, "load_tokenizer", lambda *args, **kwargs: tokenizer)
+    cfg = configuration("intfloat/multilingual-e5-base")
+    text = "Żółw 😀 — uzasadnienie wyroku podatkowego. " * 100
+
+    class FixtureEncoder:
+        def encode_passages(self, texts, *, admit_until=None):
+            for content in texts:
+                tokens = len(tokenizer.encode(cfg["document_prefix"] + content).ids)
+                assert tokens <= 512
+                yield struct.pack("<768e", 1, *([0] * 767)), tokens
+
+    source_path = tmp_path / "source.parquet"
+    pq.write_table(pa.Table.from_pylist([
+        {"judgment_id": "/doc/CPU-TOKEN-1", "full_text": text, "docket_number": "II SA 1/20"},
+        {"judgment_id": "/doc/CPU-EMPTY-2", "full_text": "", "docket_number": "II SA 2/20"},
+    ]), source_path)
+    source = {
+        "dataset": "canonical", "dataset_id": "JuDDGES/juddges-pl",
+        "config": "pl-nsa", "split": "train", "key": "nsa-00045",
+        "revision": cfg["revisions"][0], "path": "pl-nsa/train-00045.parquet",
+        "selection": {}, "rows": 2, "selected_rows": 2,
+        "size": source_path.stat().st_size, "lfs_sha256": core.sha(source_path),
+    }
+    prepared_path = tmp_path / "prepared"
+    report = prepare.prepare(source_path, source, cfg, prepared_path)
+    (unit,) = report["units"]
+    store = LocalStore(tmp_path / "releases")
+    docs = unit["assets"]["documents"]
+    assert store.put(docs["tag"], prepared_path / docs["name"]) == docs
+    store.seal(docs["tag"])
+    mapped = cpu_mapping.map_cpu_unit(
+        store, cfg, unit, tmp_path / "map", FixtureEncoder(),
+        handoff=tmp_path / "handoff",
+    )
+    raw = {
+        "schema_version": 1, "config": cfg, "config_hash": digest(cfg),
+        "units": [mapped], **totals([mapped]),
+    }
+    tag = release_tag("pilot", cfg)
+    descriptor = store.put(tag, json_file(tmp_path / "catalog", "catalog.json", raw))
+    store.seal(tag)
+    catalog = api().read_catalog(store, tag, descriptor["sha256"], tmp_path / "download")
+
+    conn, _ = pg
+    remote = MeiliHTTP()
+    with api().CorpusLoader(conn, store, catalog, meili=remote.client()) as loader:
+        loader.begin_run()
+        assert loader.load_part(unit["unit_id"]) == "loaded"
+    rows = conn.execute(
+        "SELECT j.source_id,c.chunk_index,c.byte_start,c.byte_end,c.chunk_text,c.token_count,c.embedding "
+        "FROM document_chunks c JOIN judgments j ON j.id=c.document_id ORDER BY c.chunk_index"
+    ).fetchall()
+    assert len(rows) == mapped["chunks"] == report["totals"]["chunks"]
+    assert rows[0][2] == 0 and rows[-1][3] == len(text.encode("utf-8"))
+    assert rows[0][3] < next(core.windows(text))[1]
+    for row in rows:
+        assert row[0] == "/doc/CPU-TOKEN-1"
+        assert text.encode("utf-8")[row[2]:row[3]].decode("utf-8") == row[4]
+        assert row[5] == len(tokenizer.encode(cfg["document_prefix"] + row[4]).ids)
+        assert row[6].to_list() == [1] + [0] * 767
+    assert conn.execute(
+        "SELECT full_text,embedding FROM judgments WHERE source_id='/doc/CPU-EMPTY-2'"
+    ).fetchone() == ("", None)
+    assert conn.execute("SELECT count(*) FROM judgments").fetchone() == (2,)
+    assert len(remote.documents) == 2
+    assert raw["metadata_only_documents"] == 1
+
+
 def test_duplicate_part_skips_copy_and_survives_deleted_local_cache(pg, tmp_path):
     conn, _ = pg
     store, catalog, raw = verified(tmp_path)
@@ -485,8 +565,9 @@ def test_finalize_requires_every_pg_and_meili_part_and_exact_counts(pg, tmp_path
             api("finalize").finalize(loader)
 
 
+@pytest.mark.parametrize("offsite", [False, True])
 def test_finalize_restores_real_index_definitions_options_and_is_resumable(
-    pg, tmp_path
+    pg, tmp_path, offsite
 ):
     conn, _ = pg
     store, catalog, raw = verified(tmp_path)
@@ -504,7 +585,9 @@ def test_finalize_restores_real_index_definitions_options_and_is_resumable(
             "SELECT index_definitions FROM juddges_corpus.runs"
         ).fetchone()[0]
         conn.execute(saved[0]["definition"])
-        api("finalize").finalize(loader, maintenance_memory_mb=32)
+        finalizer_options = dict(maintenance_memory_mb=1024, max_seconds=3600,
+                                 offsite=True, parallel_workers=2) if offsite else dict(maintenance_memory_mb=32)
+        api("finalize").finalize(loader, **finalizer_options)
         assert conn.execute("SELECT ready FROM juddges_corpus.profile").fetchone() == (
             True,
         )
@@ -516,7 +599,7 @@ def test_finalize_restores_real_index_definitions_options_and_is_resumable(
         assert conn.execute(
             "SELECT count(*) FROM pg_stat_all_tables WHERE relname IN ('judgments','document_chunks') AND last_vacuum IS NOT NULL"
         ).fetchone() == (2,)
-        assert api("finalize").finalize(loader, maintenance_memory_mb=32) == "ready"
+        assert api("finalize").finalize(loader, **finalizer_options) == "ready"
 
 
 def test_meili_refuses_embedding_settings_before_sending_documents(tmp_path):

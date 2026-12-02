@@ -16,4 +16,8 @@ ALTER TABLE juddges_private.checkpoint_blobs OWNER TO juddges_runtime;
 ALTER TABLE juddges_private.checkpoint_writes OWNER TO juddges_runtime;
 ALTER TABLE juddges_private.full_llm_cache OWNER TO juddges_runtime;
 ALTER TABLE juddges_private.full_md5_llm_cache OWNER TO juddges_runtime;
+-- Startup validates the frozen Meili snapshot against its finalized current
+-- corpus catalog. No table-wide SELECT, mutation or loader index metadata.
+GRANT SELECT (run_id, catalog, status, maintenance_complete)
+    ON juddges_corpus.runs TO juddges_runtime;
 COMMIT;

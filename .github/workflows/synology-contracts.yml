@@ -36,26 +36,38 @@ jobs:
       PYTHONPATH: .:backend
       LITELLM_LOCAL_MODEL_COST_MAP: 'true'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
         with:
           version: '0.13.1'
           enable-cache: true
           cache-dependency-glob: |
             backend/uv.lock
             scripts/corpus/requirements-load.txt
+            scripts/corpus/requirements-cpu-load.txt
       - name: Install the SQL client and gateway for wire-level tests
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client nginx
+      - name: Prepare authenticated loader role in disposable PostgreSQL
+        run: |
+          psql "$JUDDGES_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE juddges_loader LOGIN PASSWORD 'postgres'"
+          test "$(psql postgresql://juddges_loader:postgres@127.0.0.1:5432/postgres -X -w -At -c 'SELECT current_user')" = juddges_loader
       - name: Verify preparation, budget gates and checkpoint recovery without inference
         run: >-
-          uv run --project backend --locked --with-requirements scripts/corpus/requirements-load.txt
+          uv run --project backend --locked --with-requirements scripts/corpus/requirements-cpu-load.txt
           python -m unittest discover -s scripts/corpus/tests
       - name: Verify physical vectors, runtime RAG, binary COPY and resumable maintenance
         run: >-
-          uv run --project backend --locked --with-requirements scripts/corpus/requirements-load.txt
+          uv run --project backend --locked --with-requirements scripts/corpus/requirements-cpu-load.txt
           python -m pytest tests/deployment -q --tb=short
+      - name: Verify remote E5 and existing corpus startup without inference
+        run: >-
+          uv run --project backend --locked --with-requirements scripts/corpus/requirements-cpu-load.txt
+          python -m pytest -c backend/pyproject.toml
+          backend/tests/app/test_remote_e5_profile.py
+          backend/tests/app/test_prebuilt_meilisearch_startup.py -q --tb=short

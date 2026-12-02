@@ -51,10 +51,14 @@ def vertex_model() -> str:
 
 def embedding_profile() -> str:
     provider = os.getenv("EMBEDDING_PROVIDER", "tei")
-    if provider not in ("vertex", "tei"):
-        raise ValueError("EMBEDDING_PROVIDER must be vertex or tei")
+    if provider not in ("vertex", "tei", "remote-e5"):
+        raise ValueError("EMBEDDING_PROVIDER must be vertex, tei or remote-e5")
     if provider == "vertex":
         vertex_model()
+    elif provider == "remote-e5":
+        from .remote_e5_embeddings import remote_e5_model
+
+        remote_e5_model()
     return provider
 
 

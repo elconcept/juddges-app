@@ -8,6 +8,8 @@ from functools import lru_cache
 import httpx
 from loguru import logger
 
+from .remote_e5_embeddings import MODEL as E5_MODEL
+from .remote_e5_embeddings import RemoteE5Error, close_remote_e5_clients, remote_e5_client
 from .vertex_embeddings import MODEL, close_vertex_client, embedding_profile, vertex_client
 
 
@@ -25,8 +27,10 @@ class VectorName:
     FAST = "fast"
 
 
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", MODEL if embedding_profile() == "vertex" else "BAAI/bge-m3")
-EMBEDDING_DIMENSION = int(os.getenv("EMBEDDING_DIMENSION", "768" if embedding_profile() == "vertex" else "1024"))
+EMBEDDING_MODEL = os.getenv(
+    "EMBEDDING_MODEL", {"vertex": MODEL, "remote-e5": E5_MODEL, "tei": "BAAI/bge-m3"}[embedding_profile()]
+)
+EMBEDDING_DIMENSION = int(os.getenv("EMBEDDING_DIMENSION", "1024" if embedding_profile() == "tei" else "768"))
 
 
 def _tei_url() -> str:
@@ -59,18 +63,35 @@ def _client() -> httpx.Client:
 def embed_query(text: str) -> list[float]:
     if embedding_profile() == "vertex":
         return vertex_client().embed_query(text)
+    if embedding_profile() == "remote-e5":
+        return _embed_remote_e5(text)
     return _embed_tei(text)
 
 
 def embed_documents(texts: list[str]) -> list[list[float]]:
     if embedding_profile() == "vertex":
         return vertex_client().embed_documents(texts)
+    if embedding_profile() == "remote-e5":
+        return _embed_remote_e5(texts, document=True)
     return _embed_tei(texts) if texts else []
 
 
 def embed_texts(docs: str | list[str]) -> list[float] | list[list[float]]:
     """Compatibility API for single search queries and lists of documents."""
     return embed_query(docs) if isinstance(docs, str) else embed_documents(docs)
+
+
+def _embed_remote_e5(texts, *, document=False):
+    try:
+        client = remote_e5_client()
+        return client.embed_documents(texts) if document else client.embed_query(texts)
+    except (RemoteE5Error, ValueError):
+        # Structured RAG may tolerate individual legacy search failures. An E5
+        # failure must stop the whole retrieval instead of becoming a silent
+        # lexical fallback followed by generation in an unverified profile.
+        from .corpus_profile import CorpusProfileError
+
+        raise CorpusProfileError("Remote E5 encoder unavailable or incompatible") from None
 
 
 def _embed_tei(docs: str | list[str]) -> list[float] | list[list[float]]:
@@ -105,6 +126,7 @@ def close_client() -> None:
     cleared so a later call rebuilds a fresh client.
     """
     close_vertex_client()
+    close_remote_e5_clients()
     cached = _client.cache_info()
     if cached.currsize:
         try:

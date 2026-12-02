@@ -1,5 +1,58 @@
 # JuDDGES — incremental deployment changelog
 
+## 2026-12-01 — resumable free CPU corpus implementation
+
+- Added the separate E5/ONNX profile, token-safe UTF-8 windows and the same
+  dispatcher in Prepare, Map and binary Load. Existing Vertex configuration
+  hashes remain unchanged; E5 does not reuse the Vertex census or vectors.
+- Added a persistent batch-1 encoder per four-CPU runner (with an optional
+  two-process topology), ordered durable
+  checkpoints, stable buckets, 20 public jobs per full wave and recovery before
+  the six-hour limit. Full Map still requires actual UI/RAG and matching remote
+  query-profile evidence; CPU never enters the Vertex spending/ADC path.
+- Verified 60 corpus tests and independent reviews of the encoder and mapper.
+  A small actual-model adapter check matched the frozen benchmark bitwise for
+  eight documents and three queries; four-CPU mapper FP16 output matched the
+  two-CPU query encoder. The actual hosted AVX2 pilot rejected the VNNI graph.
+  The portable U8U8 candidate reproduced exactly on a separate hosted Xeon and
+  reached 11.385 chunks/s with 0.97845 mean matched-document cosine; that host
+  had VNNI. Follow-up run 46583116356 measured the same graph on an AVX2-only
+  allocation: 2.709 chunks/s and 0.97527 mean document cosine. Cross-CPU U8U8
+  document outputs are not bitwise identical; retain the real retrieval gate.
+  The new PostgreSQL CPU roundtrip remains a
+  separate hosted check.
+- Actual hosted tests passed 49 PostgreSQL/RAG/COPY cases, 37 earlier corpus
+  cases and 13 deployment cases. All six Bookworm images and the complete
+  disposable stack smoke passed on run 46580259104. Fixed two
+  observed CI harness issues: the disposable SQL role password, and early
+  `grep -q` pipe closure during the successful Celery ping output.
+- Actual Release probe uploaded and downloaded exact bytes; native immutability
+  is disabled in the new compute repository and must be enabled before census.
+  No full corpus publication or production deployment is claimed.
+- Selected external PostgreSQL/Meili loading and index construction followed
+  by sequential ready-data restore; NAS capacity is only a protective limit.
+  Implemented the matching query service and lightweight HTTP adapter: 10 API
+  tests, 52 backend cases and focused legacy regressions passed. The full
+  configuration hash and reader lock guard query inference/retrieval, while
+  Meili remains lexical. Compose forwards the selected remote profile.
+  The query service emits one safe startup hardware receipt from its encoder
+  thread; health requests perform no inference or remote calls.
+- Added a loopback-only external Meili loader and explicit offsite finalization
+  bounds with VACUUM FREEZE; 16 boundary tests passed. Physical restore and
+  the new real PostgreSQL cases still need their separate hosted runs.
+- Added complete PostgreSQL/native-Meili snapshot transport and isolated
+  activation with fresh credentials, exact image/config/catalog binding and
+  refusal to overwrite an existing destination. All 44 local offsite tests
+  passed. The prepared hosted pilot checks actual physical index preservation
+  and synthetic queries; its Docker/SQL execution is still pending.
+- Fixed a startup path that would overwrite the restored Meili settings and
+  potentially reindex the corpus on NAS. Full-corpus startup now validates the
+  existing lexical index with GET requests under the current corpus reader
+  lock, requires its finalized catalog/count, and stops on a mismatch. Fifteen
+  focused tests and 229 combined startup/embedding regressions passed. Runtime
+  gets read access to only four required run-metadata columns; the actual SQL
+  privilege test is included in the pending hosted contracts.
+
 ## 2026-12-01 — prioritize free external CPU and minimal NAS work
 
 - Reaffirmed external builds, corpus preparation and document/query inference as the primary route. Added an external index-build/ready-data restore investigation so the NAS can avoid the initial COPY/Meili/HNSW/GIN workload as well.

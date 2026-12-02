@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import datetime as dt
 import json
 import math
 import os
@@ -9,6 +10,7 @@ import re
 import tempfile
 import time
 from decimal import Decimal
+from contextlib import ExitStack
 from pathlib import Path
 
 import httpx
@@ -28,6 +30,13 @@ from .mapping import claim_history, map_unit, validate_unit
 from .prepare import prepare
 from .release import GitHubStore, LocalStore, json_file, read_json, verify
 from .vertex import DRAIN_SECONDS, Predictor, adc
+
+
+CPU_MODEL = "intfloat/multilingual-e5-base"
+
+
+def is_cpu(cfg):
+    return cfg.get("provider") == "onnxruntime" and cfg.get("model") == CPU_MODEL
 
 
 def census(expected, reports, cfg):
@@ -63,7 +72,20 @@ def census(expected, reports, cfg):
                 raise ValueError("invalid census unit " + uid)
         units.extend(r["units"])
     counts = totals(units)
-    rate = TARIFF[cfg["model"]]
+    if is_cpu(cfg):
+        pricing = {
+            "online_usd_all_characters": "0",
+            "online_usd_including_retries": "0",
+            "cost_basis": "local CPU; no external embedding API charge",
+        }
+    else:
+        rate = TARIFF[cfg["model"]]
+        pricing = {
+            "online_usd_all_characters": str(rate * counts["input_characters"] / 1000),
+            "online_usd_including_retries": str(
+                rate * sum(allowance(u["input_characters"]) for u in units) / 1000
+            ),
+        }
     return {
         "schema_version": 1,
         "config_hash": digest(cfg),
@@ -71,10 +93,7 @@ def census(expected, reports, cfg):
         "units": units,
         "totals": counts,
         "wave_count": (len(units) + 199) // 200,
-        "online_usd_all_characters": str(rate * counts["input_characters"] / 1000),
-        "online_usd_including_retries": str(
-            rate * sum(allowance(u["input_characters"]) for u in units) / 1000
-        ),
+        **pricing,
     }
 
 
@@ -240,6 +259,144 @@ def verify_pilot_evidence(evidence, sha256):
         )
 
 
+def verify_cpu_pilot_evidence(evidence, sha256, cfg):
+    """Validate an operator's actual UI/RAG receipt, never manufacture one."""
+    if not isinstance(evidence, dict):
+        raise ValueError("CPU UI/RAG evidence must be an object")
+    verify_pilot_evidence(evidence, sha256)
+    query = evidence.get("query_encoder")
+    if (
+        evidence.get("schema_version") != 1
+        or evidence.get("config_hash") != digest(cfg)
+        or any(evidence.get(key) is not True for key in (
+            "rag_smoke_passed", "polish_retrieval_passed", "rag_citations_verified"
+        ))
+        or not isinstance(evidence.get("evidence_ref"), str)
+        or not evidence["evidence_ref"].strip()
+        or not isinstance(query, dict)
+        or query.get("execution") != "remote"
+        or query.get("profile_hash") != digest(cfg)
+        or query.get("model_sha256") != cfg["model_sha256"]
+        or query.get("tokenizer_sha256") != cfg["tokenizer_sha256"]
+        or not isinstance(query.get("evidence_ref"), str)
+        or not query["evidence_ref"].strip()
+    ):
+        raise ValueError("CPU full Map requires actual UI/RAG evidence and matching remote query profile")
+    try:
+        verified = dt.datetime.fromisoformat(evidence["verified_at_utc"].replace("Z", "+00:00"))
+    except (KeyError, AttributeError, TypeError, ValueError) as ex:
+        raise ValueError("CPU UI/RAG receipt requires a UTC verification timestamp") from ex
+    if verified.utcoffset() != dt.timedelta(0):
+        raise ValueError("CPU UI/RAG receipt requires a UTC verification timestamp")
+
+
+def require_cpu_pilot(store, cfg, all_units, out):
+    tag = release_tag("pilot", cfg)
+    pilot = read_sealed(store, tag, "catalog.json", out)
+    if checked_catalog(pilot_units(all_units), pilot["units"], cfg) != pilot:
+        raise ValueError("CPU pilot catalog validation failed")
+    measured = []
+    for unit in pilot["units"]:
+        if not unit["chunks"]:
+            continue
+        stats = unit.get("calibration", {})
+        seconds = stats.get("prediction_seconds")
+        if (
+            stats.get("execution") != "cpu-local"
+            or stats.get("requests") != unit["chunks"]
+            or stats.get("retries") != 0
+            or type(seconds) not in (int, float)
+            or not math.isfinite(seconds)
+            or seconds <= 0
+        ):
+            raise ValueError("CPU pilot requires actual batch-1 throughput receipts")
+        measured.append(seconds)
+    if not measured:
+        raise ValueError("CPU pilot contains no measured text chunks")
+    evidence = json.loads(os.environ.get("CORPUS_CPU_PILOT_EVIDENCE") or "{}")
+    verify_cpu_pilot_evidence(evidence, store.assets(tag)["catalog.json"]["sha256"], cfg)
+
+
+def cpu_plan(store, cfg, args, out):
+    if not is_cpu(cfg):
+        raise ValueError("CPU planning requires the explicit E5 profile")
+    report = read_sealed(store, release_tag("census", cfg), "census.json", out)
+    if (
+        report["config"] != cfg
+        or report["config_hash"] != digest(cfg)
+        or report["totals"]["documents"] != 2691850
+    ):
+        raise ValueError("complete pinned CPU census is required")
+    units = report["units"]
+    if args.scope == "pilot":
+        return pilot_units(units)
+    require_cpu_pilot(store, cfg, units, out)
+    return wave(units, args.wave)
+
+
+def cpu_worker_units(units, worker_index, workers=20):
+    if (
+        type(workers) is not int or not 1 <= workers <= 20
+        or type(worker_index) is not int or not 0 <= worker_index < workers
+    ):
+        raise ValueError("CPU worker index/count outside permitted range")
+    return units[worker_index::workers]
+
+
+def cpu_assets(cfg, *, tokenizer_only):
+    from .cpu_e5 import download_assets
+
+    directory = Path(os.environ.setdefault(
+        "CORPUS_CPU_MODEL_DIR",
+        str(Path(os.getenv("RUNNER_TEMP", tempfile.gettempdir())) / "juddges-cpu-model" / cfg["profile"]),
+    ))
+    download_assets(cfg, directory, tokenizer_only=tokenizer_only)
+    return directory
+
+
+def run_cpu_worker(store, cfg, args, out):
+    from .cpu_mapping import map_cpu_unit, partial_receipt
+
+    selected = cpu_worker_units(cpu_plan(store, cfg, args, out), args.worker_index, args.workers)
+    deadline = os.getenv("CORPUS_MAP_DEADLINE")
+    admit_until = time.monotonic() + int(deadline) - time.time() - 120 if deadline else None
+    pool, paused, complete = None, False, 0
+    with ExitStack() as stack:
+        for unit in selected:
+            tag = release_tag("map", cfg, unit["unit_id"])
+            handoff = args.handoff_dir / digest(cfg) / unit["unit_id"]
+            finished = "manifest.json" in store.assets(tag)
+            if not finished and (paused or (admit_until is not None and time.monotonic() >= admit_until)):
+                result = partial_receipt(unit, requires_handoff=(handoff / "pending.json").exists())
+            else:
+                if not finished and unit["chunks"] and pool is None:
+                    from .cpu_e5 import CpuPool
+
+                    cpus = sorted(os.sched_getaffinity(0))
+                    if len(cpus) < 4:
+                        raise ValueError("CPU worker requires four allowed logical CPUs")
+                    directory = cpu_assets(cfg, tokenizer_only=False)
+                    # The actual hosted AVX2 pilot favored one four-CPU process.
+                    # One model copy also uses less memory than two 2-CPU copies.
+                    pool = stack.enter_context(CpuPool(cfg, directory, (tuple(cpus[:4]),)))
+                with tempfile.TemporaryDirectory(dir=out) as directory:
+                    result = map_cpu_unit(
+                        store, cfg, unit, Path(directory), pool,
+                        handoff=handoff,
+                        admit_until=admit_until,
+                    )
+            json_file(args.receipts, unit["unit_id"] + ".json", result)
+            paused |= result.get("status") == "partial"
+            complete += result.get("status") != "partial"
+    return {
+        "status": "partial" if paused else "complete",
+        "worker_index": args.worker_index,
+        "assigned_units": len(selected),
+        "completed_units": complete,
+        "rerun_wave": args.wave if paused else None,
+    }
+
+
 def bind_project(store, cfg, project, location, out):
     # One paid allocation across dispatches, models, projects and branches. A different
     # embedding space gets separate artifacts, but cannot silently reuse this $270 grant.
@@ -326,6 +483,8 @@ async def vectorize(store, cfg, unit, evidence, out, handoff):
 
 def repair_upload(store, cfg, tag, name, asset_id, out, *, unit=None):
     prefix = "corpus-v1-" + digest(cfg) + "-"
+    if is_cpu(cfg) and (not tag.startswith(prefix) or name.startswith(("claim-", "reconciled-", "continue-"))):
+        raise ValueError("CPU repair requires its own non-financial draft payload")
     if not tag.startswith(prefix) and tag != "corpus-v1-vertex-allocation":
         raise ValueError("repair requires a managed corpus draft")
     existing = store.assets(tag)
@@ -381,7 +540,7 @@ def run(args, out):
         return {kind: release_tag(kind, cfg) for kind in ("census", "pilot", "catalog")}
     if args.command == "sources":
         return [s["key"] for s in entries]
-    if args.local_store and args.command in ("plan-map", "map", "repair-upload"):
+    if args.local_store and not is_cpu(cfg) and args.command in ("plan-map", "map", "repair-upload"):
         raise ValueError("paid Map requires a durable GitHub allocation")
     store = LocalStore(args.local_store) if args.local_store else GitHubStore()
     if args.command == "repair-upload":
@@ -403,6 +562,8 @@ def run(args, out):
         src = next((s for s in entries if s["key"] == args.source), None)
         if not src:
             raise ValueError("unknown pinned source")
+        if is_cpu(cfg) and "source.json" not in store.assets(release_tag("prepare", cfg, src["key"])):
+            cpu_assets(cfg, tokenizer_only=True)
         report = prepare_one(store, cfg, src, out, args.file)
         return report["totals"]
     if args.command == "prepare-local":
@@ -428,6 +589,14 @@ def run(args, out):
             "wave_count": data["wave_count"],
             "online_usd_including_retries": data["online_usd_including_retries"],
         }
+    if is_cpu(cfg) and args.command in ("plan-map", "map", "map-cpu-worker"):
+        if args.command == "plan-map":
+            return [u["unit_id"] for u in cpu_plan(store, cfg, args, out)]
+        if args.command == "map":
+            raise ValueError("use map-cpu-worker for CPU inference")
+        return run_cpu_worker(store, cfg, args, out)
+    if args.command == "map-cpu-worker":
+        raise ValueError("map-cpu-worker requires the explicit E5 profile")
     if args.command in ("plan-map", "map"):
         selected, evidence, upper = plan(store, cfg, args, out)
         if args.command == "plan-map":
@@ -461,6 +630,11 @@ def run(args, out):
         }
     report = read_sealed(store, release_tag("census", cfg), "census.json", out)
     units = report["units"]
+    if is_cpu(cfg) and (
+        args.command == "catalog"
+        or (args.command == "finish-wave" and args.scope == "full")
+    ):
+        require_cpu_pilot(store, cfg, units, out)
     if args.command == "finish-wave":
         subset = pilot_units(units) if args.scope == "pilot" else wave(units, args.wave)
         finished = [
@@ -510,7 +684,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--model",
-        choices=["text-multilingual-embedding-002", "gemini-embedding-001"],
+        choices=["text-multilingual-embedding-002", "gemini-embedding-001", CPU_MODEL],
         default="text-multilingual-embedding-002",
     )
     parser.add_argument(
@@ -529,15 +703,19 @@ def main():
     p = sub.add_parser("prepare-local")
     p.add_argument("--source-spec", required=True, type=Path)
     p.add_argument("--file", required=True, type=Path)
-    for name in ("plan-map", "map", "finish-wave"):
+    for name in ("plan-map", "map", "map-cpu-worker", "finish-wave"):
         p = sub.add_parser(name)
         p.add_argument("--scope", choices=["pilot", "full"], required=True)
         p.add_argument("--wave", type=int, default=0)
+        if name in ("map", "map-cpu-worker"):
+            p.add_argument("--handoff-dir", type=Path, default=Path("corpus-handoff"))
         if name == "map":
             p.add_argument("--unit", required=True)
-            p.add_argument("--handoff-dir", type=Path, default=Path("corpus-handoff"))
-        if name in ("map", "finish-wave"):
-            p.add_argument("--receipts", type=Path, required=name == "finish-wave")
+        if name == "map-cpu-worker":
+            p.add_argument("--worker-index", type=int, required=True)
+            p.add_argument("--workers", type=int, default=20)
+        if name in ("map", "map-cpu-worker", "finish-wave"):
+            p.add_argument("--receipts", type=Path, required=name != "map")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         print(canonical(run(args, Path(tmp))))

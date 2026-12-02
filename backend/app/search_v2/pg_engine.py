@@ -13,7 +13,11 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 import psycopg
-from juddges_search.corpus_profile import CorpusProfileError, check_corpus_profile
+from juddges_search.corpus_profile import (
+    CorpusProfileError,
+    check_corpus_profile,
+    corpus_query_profile,
+)
 from psycopg.rows import dict_row
 
 from app.search_v2.engine import ChunkHit, JudgmentHit
@@ -29,13 +33,15 @@ class PgVectorSettings:
     dsn: str = field(repr=False)
     model: str = "text-multilingual-embedding-002"
     statement_timeout_ms: int = 45000
+    config_hash: str | None = None
 
     @classmethod
     def from_env(cls) -> PgVectorSettings:
         dsn = os.getenv("DATABASE_URL", "").strip()
         if not dsn:
             raise CorpusProfileError("DATABASE_URL is required for full corpus")
-        return cls(dsn, model=os.getenv("EMBEDDING_MODEL", cls.model))
+        model, config_hash = corpus_query_profile()
+        return cls(dsn, model=model, config_hash=config_hash)
 
 
 SEARCH_SQL = """
@@ -152,7 +158,7 @@ class PgVectorEngine:
     def _check_profile(self, conn) -> None:
         # Hold the shared transaction lock through embedding and the data read;
         # an exclusive loader cannot change the profile between these steps.
-        check_corpus_profile(conn, self.settings.model)
+        check_corpus_profile(conn, self.settings.model, self.settings.config_hash)
 
     def search(
         self, query: str, k: int, alpha: float, *, filters: ChunkFilters | None = None

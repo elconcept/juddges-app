@@ -8,6 +8,7 @@ from typing import Any
 from juddges_search.corpus_profile import full_corpus, require_ready_corpus
 from juddges_search.db.supabase_db import get_vector_db
 from juddges_search.embeddings import EMBEDDING_DIMENSION
+from juddges_search.remote_e5_embeddings import validate_vector
 from loguru import logger
 
 from app.config import settings
@@ -42,11 +43,19 @@ async def generate_embedding(text: str, *, document: bool = False) -> list[float
         await asyncio.to_thread(require_ready_corpus)
     provider = get_embedding_provider()
     model_id = get_default_model_id()
-    if document:
+    config_hash = getattr(provider, "config_hash", None)
+    if config_hash is not None:
+        model_id += f":{config_hash}:{'document' if document else 'query'}"
+    elif document:
         model_id += ":document"
     dimensions = provider.config.dimensions
 
     cached = await embedding_cache.get(model_id, text, dimensions)
+    if cached is not None and config_hash is not None:
+        try:
+            validate_vector(cached)
+        except ValueError:
+            cached = None
     if cached is not None:
         return cached
 

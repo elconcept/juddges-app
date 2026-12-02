@@ -1,0 +1,239 @@
+name: Public CPU corpus census and Map
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Census and pilot need no UI gate; full waves require verified CPU UI/RAG evidence.
+        type: choice
+        options: [census, pilot, wave, catalog, repair-upload]
+        required: true
+      wave:
+        description: Zero-based full Map wave (200 units)
+        type: number
+        default: 0
+      recovery_run_id:
+        description: Prior CPU workflow run containing pending checkpoint uploads (optional)
+        type: string
+      recovery_attempt:
+        description: Exact attempt number, required with recovery_run_id
+        type: string
+      repair_tag:
+        description: Exact CPU draft tag, for repair-upload only
+        type: string
+      repair_asset:
+        description: Exact incomplete asset name
+        type: string
+      repair_asset_id:
+        description: GitHub ID of the zero-byte starter asset
+        type: string
+
+defaults:
+  run:
+    shell: bash
+permissions:
+  contents: read
+concurrency:
+  group: juddges-corpus-production
+  cancel-in-progress: false
+env:
+  MODEL: intfloat/multilingual-e5-base
+  WAVE: ${{ inputs.wave }}
+  GH_TOKEN: ${{ github.token }}
+  SCOPE: ${{ inputs.phase == 'pilot' && 'pilot' || 'full' }}
+  CORPUS_CPU_PILOT_EVIDENCE: ${{ vars.CORPUS_CPU_PILOT_EVIDENCE }}
+
+jobs:
+  plan:
+    if: github.event.repository.private == false && inputs.phase != 'catalog' && inputs.phase != 'repair-upload'
+    permissions: {contents: read, actions: read}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      sources: ${{ steps.plan.outputs.sources }}
+      workers: ${{ steps.plan.outputs.workers }}
+      worker_count: ${{ steps.plan.outputs.worker_count }}
+      recovery_workers: ${{ steps.recovery.outputs.workers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with: {python-version: '3.12'}
+      - run: python -m pip install -r scripts/corpus/requirements-cpu.txt
+      - id: recovery
+        env:
+          SOURCE_RUN: ${{ inputs.recovery_run_id }}
+          SOURCE_ATTEMPT: ${{ inputs.recovery_attempt }}
+        run: |
+          workers='[]'
+          if [[ -n "$SOURCE_RUN$SOURCE_ATTEMPT" ]]; then
+            [[ "$SOURCE_RUN" =~ ^[1-9][0-9]*$ && "$SOURCE_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
+            path="repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN"
+            gh api "$path/attempts/$SOURCE_ATTEMPT" | jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              .head_sha == $sha and .event == "workflow_dispatch" and .head_repository.full_name == $repo
+              and (.path | split("@")[0]) == ".github/workflows/cpu-corpus-release.yml"' >/dev/null
+            workers=$(gh api --paginate "$path/artifacts?per_page=100" | jq -cs --arg prefix "cpu-pending-$SOURCE_ATTEMPT-" '
+              [.[].artifacts[] | select(.expired == false) | .name | select(startswith($prefix)) | ltrimstr($prefix)]')
+            [[ "$workers" != '[]' ]] || { echo 'No unexpired CPU checkpoints for that run/attempt' >&2; exit 1; }
+            jq -e 'all(.[]; test("^([0-9]|1[0-9])$"))' <<< "$workers" >/dev/null
+          fi
+          echo "workers=$workers" >> "$GITHUB_OUTPUT"
+      - id: plan
+        env:
+          PHASE: ${{ inputs.phase }}
+        run: |
+          if [[ "$PHASE" == census ]]; then
+            sources=$(python -m scripts.corpus.cli --model "$MODEL" sources)
+            echo "sources=$sources" >> "$GITHUB_OUTPUT"
+            echo 'workers=[]' >> "$GITHUB_OUTPUT"
+            echo 'worker_count=0' >> "$GITHUB_OUTPUT"
+          else
+            python -m scripts.corpus.cli --model "$MODEL" plan-map --scope "$SCOPE" --wave "$WAVE" > planned-units.json
+            count=20
+            [[ "$PHASE" != pilot ]] || count=1
+            workers=$(python -c 'import json,sys; print(json.dumps(list(range(int(sys.argv[1])))))' "$count")
+            echo 'sources=[]' >> "$GITHUB_OUTPUT"
+            echo "workers=$workers" >> "$GITHUB_OUTPUT"
+            echo "worker_count=$count" >> "$GITHUB_OUTPUT"
+          fi
+
+  prepare:
+    if: github.event.repository.private == false && inputs.phase == 'census'
+    needs: plan
+    permissions: {contents: write}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        source: ${{ fromJSON(needs.plan.outputs.sources) }}
+    steps:
+      - name: Reserve time for bounded Release retries
+        run: echo "CORPUS_MAP_DEADLINE=$(( $(date +%s) + 345*60 ))" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with: {python-version: '3.12'}
+      - run: python -m pip install -r scripts/corpus/requirements-cpu.txt
+      - env: {SOURCE: '${{ matrix.source }}'}
+        run: python -m scripts.corpus.cli --model "$MODEL" prepare --source "$SOURCE"
+
+  census:
+    if: github.event.repository.private == false && inputs.phase == 'census'
+    needs: prepare
+    permissions: {contents: write}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with: {python-version: '3.12'}
+      - run: python -m pip install -r scripts/corpus/requirements-cpu.txt
+      - run: python -m scripts.corpus.cli --model "$MODEL" census | tee -a "$GITHUB_STEP_SUMMARY"
+
+  map:
+    if: github.event.repository.private == false && (inputs.phase == 'pilot' || inputs.phase == 'wave')
+    needs: plan
+    permissions: {contents: write, actions: read}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        worker: ${{ fromJSON(needs.plan.outputs.workers) }}
+    steps:
+      - name: Reserve ten minutes for receipts and checkpoint handoff
+        run: echo "CORPUS_MAP_DEADLINE=$(( $(date +%s) + 345*60 ))" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with: {python-version: '3.12'}
+      - run: python -m pip install -r scripts/corpus/requirements-cpu.txt
+      - name: Recover this bucket's verified workflow artifact
+        if: contains(fromJSON(needs.plan.outputs.recovery_workers), format('{0}', matrix.worker))
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: cpu-pending-${{ inputs.recovery_attempt }}-${{ matrix.worker }}
+          run-id: ${{ inputs.recovery_run_id }}
+          github-token: ${{ github.token }}
+          path: corpus-handoff
+      - name: Run persistent two by two CPU encoders for this bucket
+        env:
+          WORKER: ${{ matrix.worker }}
+          WORKERS: ${{ needs.plan.outputs.worker_count }}
+        run: |
+          remaining=$(( CORPUS_MAP_DEADLINE - $(date +%s) ))
+          (( remaining > 0 )) || { echo 'CPU Map deadline reached during setup' >&2; exit 1; }
+          timeout --signal=TERM --kill-after=10s "${remaining}s" python -m scripts.corpus.cli \
+            --model "$MODEL" map-cpu-worker --scope "$SCOPE" --wave "$WAVE" \
+            --worker-index "$WORKER" --workers "$WORKERS" --receipts receipts --handoff-dir corpus-handoff
+      - name: Preserve a completed checkpoint awaiting Release upload
+        if: always() && hashFiles('corpus-handoff/**/pending.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: cpu-pending-${{ github.run_attempt }}-${{ matrix.worker }}
+          path: corpus-handoff/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Preserve completed and partial unit receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: cpu-receipts-${{ matrix.worker }}
+          path: receipts/*.json
+          if-no-files-found: warn
+          retention-days: 2
+          overwrite: true
+
+  aggregate-wave:
+    if: github.event.repository.private == false
+    needs: map
+    permissions: {contents: write, actions: read}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with: {python-version: '3.12'}
+      - run: python -m pip install -r scripts/corpus/requirements-cpu.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: cpu-receipts-*
+          path: receipts
+          merge-multiple: true
+      - run: python -m scripts.corpus.cli --model "$MODEL" finish-wave --scope "$SCOPE" --wave "$WAVE" --receipts receipts | tee -a "$GITHUB_STEP_SUMMARY"
+
+  catalog:
+    if: github.event.repository.private == false && inputs.phase == 'catalog'
+    permissions: {contents: write}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with: {python-version: '3.12'}
+      - run: python -m pip install -r scripts/corpus/requirements-cpu.txt
+      - run: python -m scripts.corpus.cli --model "$MODEL" catalog | tee -a "$GITHUB_STEP_SUMMARY"
+
+  repair-upload:
+    if: github.event.repository.private == false && inputs.phase == 'repair-upload'
+    permissions: {contents: write}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with: {python-version: '3.12'}
+      - run: python -m pip install -r scripts/corpus/requirements-cpu.txt
+      - env:
+          REPAIR_TAG: ${{ inputs.repair_tag }}
+          REPAIR_ASSET: ${{ inputs.repair_asset }}
+          REPAIR_ID: ${{ inputs.repair_asset_id }}
+        run: python -m scripts.corpus.cli --model "$MODEL" repair-upload --tag "$REPAIR_TAG" --asset "$REPAIR_ASSET" --asset-id "$REPAIR_ID"

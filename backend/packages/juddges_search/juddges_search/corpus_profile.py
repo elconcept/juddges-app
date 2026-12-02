@@ -2,12 +2,15 @@
 
 import json
 import os
+import re
 from contextlib import contextmanager
 
 import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
 
+from .remote_e5_embeddings import MODEL as E5_MODEL
+from .remote_e5_embeddings import remote_e5_hash, remote_e5_model
 from .vertex_embeddings import embedding_profile, vertex_model
 
 # Session-level exclusive counterpart in scripts/corpus/load.py.
@@ -22,7 +25,11 @@ def full_corpus() -> bool:
     return os.getenv("FULL_CORPUS_BACKEND") == "pgvector"
 
 
-def check_corpus_profile(conn, expected_model: str) -> str:
+def check_corpus_profile(conn, expected_model: str, expected_config_hash: str | None = None) -> str:
+    if expected_model == E5_MODEL and expected_config_hash is None:
+        raise CorpusProfileError("E5 query requires the full corpus config hash")
+    if expected_config_hash is not None and not re.fullmatch(r"[0-9a-f]{64}", expected_config_hash):
+        raise CorpusProfileError("Invalid expected corpus config hash")
     lock = conn.execute("SELECT pg_try_advisory_xact_lock_shared(%s) AS locked", (LOADER_LOCK,)).fetchone()
     if not lock or not lock["locked"]:
         raise CorpusProfileError("full corpus loader is active")
@@ -33,13 +40,23 @@ def check_corpus_profile(conn, expected_model: str) -> str:
         raise CorpusProfileError("full corpus has not completed loading/indexing")
     if row["model"] != expected_model or row["dimensions"] != 768:
         raise CorpusProfileError("query model/dimension differs from corpus model")
+    if expected_config_hash is not None and row["config_hash"] != expected_config_hash:
+        raise CorpusProfileError("query config hash differs from corpus config hash")
     return row["config_hash"]
+
+
+def corpus_query_profile() -> tuple[str, str | None]:
+    provider = embedding_profile()
+    if provider == "remote-e5":
+        return remote_e5_model(), remote_e5_hash()
+    if provider == "vertex":
+        return vertex_model(), None
+    raise CorpusProfileError("full corpus requires Vertex or remote-e5 retrieval embeddings")
 
 
 @contextmanager
 def corpus_read():
-    if embedding_profile() != "vertex":
-        raise CorpusProfileError("full corpus requires Vertex retrieval embeddings")
+    model, config_hash = corpus_query_profile()
     dsn = os.getenv("DATABASE_URL")
     if not dsn:
         raise CorpusProfileError("DATABASE_URL is required for full corpus")
@@ -49,7 +66,7 @@ def corpus_read():
         connect_timeout=10,
         options="-c default_transaction_read_only=on -c statement_timeout=45000 -c jit=off",
     ) as conn:
-        check_corpus_profile(conn, vertex_model())
+        check_corpus_profile(conn, model, config_hash)
         yield conn
 
 
@@ -77,6 +94,10 @@ def read_rpc(conn, function: str, params: dict) -> list[dict]:
     return [row["record"] for row in conn.execute(query, values).fetchall()]
 
 
-def checked_rpc(function: str, params: dict) -> list[dict]:
+def checked_rpc(function: str, params: dict, *, conn=None) -> list[dict]:
+    if conn is not None:
+        model, config_hash = corpus_query_profile()
+        check_corpus_profile(conn, model, config_hash)
+        return read_rpc(conn, function, params)
     with corpus_read() as conn:
         return read_rpc(conn, function, params)

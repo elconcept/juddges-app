@@ -8,7 +8,7 @@ import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import psycopg
 import pytest
@@ -262,6 +262,97 @@ def test_runtime_role_can_read_profile_and_corpus_under_rls(conn, database):
         connect=lambda *_a, **_kw: contextlib.nullcontext(conn),
     )
     assert subject.search("nieważność", 10, 0)[0][0].judgment_id == "/doc/39FBE5DB09"
+
+
+def test_runtime_can_validate_prebuilt_meili_with_only_current_run_metadata(database, monkeypatch):
+    """Authenticate as runtime and execute the real startup JOIN under its grants."""
+    import asyncio
+
+    import httpx
+
+    for key, value in {
+        "FULL_CORPUS_BACKEND": "pgvector", "EMBEDDING_PROVIDER": "vertex",
+        "EMBEDDING_MODEL": "text-multilingual-embedding-002", "EMBEDDING_DIMENSION": "768",
+        "LLM_PROVIDER": "openai", "OPENAI_API_KEY": "test-only",
+    }.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.delenv("EMBEDDING_MODEL_ID", raising=False)
+    from app.services.meilisearch_config import setup_meilisearch_index
+    from app.services.search import MeiliSearchService
+
+    options = conninfo_to_dict(database)
+    name = "juddges_startup_" + uuid4().hex[:12]
+    password = "runtime-contract-" + uuid4().hex
+    with psycopg.connect(make_conninfo(database, dbname="postgres"), autocommit=True) as cluster:
+        previous = cluster.execute("SELECT rolpassword FROM pg_authid WHERE rolname='juddges_runtime'").fetchone()[0]
+        created = False
+        try:
+            cluster.execute(psycopg.sql.SQL("ALTER ROLE juddges_runtime PASSWORD {}").format(psycopg.sql.Literal(password)))
+            cluster.execute(psycopg.sql.SQL("CREATE DATABASE {} TEMPLATE {}").format(
+                psycopg.sql.Identifier(name), psycopg.sql.Identifier(options["dbname"])))
+            created = True
+            admin_dsn = make_conninfo(database, dbname=name)
+            runtime_dsn = make_conninfo(admin_dsn, user="juddges_runtime", password=password)
+            with psycopg.connect(admin_dsn) as admin:
+                apply_profile(admin)
+                admin.execute((ROOT / "supabase/migrations/20261130000002_synology_current_corpus_run.sql").read_text())
+                seed(admin)
+                admin.execute(
+                    "INSERT INTO juddges_corpus.runs(run_id,catalog_sha256,catalog,status,maintenance_complete) "
+                    "VALUES('startup-run',%s,%s::jsonb,'ready',true)",
+                    ("b" * 64, json.dumps({"config_hash": "a" * 64, "config": {}, "documents": 1})),
+                )
+                admin.execute("UPDATE juddges_corpus.profile SET current_run_id='startup-run'")
+            with psycopg.connect(runtime_dsn, autocommit=True) as runtime_conn:
+                assert runtime_conn.execute("SELECT session_user,current_user").fetchone() == ("juddges_runtime", "juddges_runtime")
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    runtime_conn.execute("SELECT run_id FROM juddges_corpus.runs")
+            # Preserve the surrounding test transaction while executing every
+            # real SQL statement from the idempotent runtime grant script.
+            grant_sql = "\n".join(line for line in (ROOT / "deploy/synology/sql/runtime-grants.sql").read_text().splitlines()
+                                  if not line.startswith("\\") and line.strip() not in {"BEGIN;", "COMMIT;"})
+            with psycopg.connect(admin_dsn) as admin:
+                admin.execute(grant_sql)
+                admin.execute(grant_sql)
+            monkeypatch.setenv("DATABASE_URL", runtime_dsn)
+            requests = []
+
+            def handle(request):
+                requests.append(request)
+                assert request.method == "GET"
+                suffix = request.url.path.removeprefix("/indexes/judgments")
+                if suffix == "/documents":
+                    assert request.url.params["filter"] == f'corpus_config_hash = "{"a" * 64}"'
+                    assert request.url.params["limit"] == "0"
+                return httpx.Response(200, json={
+                    "": {"uid": "judgments", "primaryKey": "id"},
+                    "/settings": {"embedders": {}, "searchableAttributes": ["full_text"], "filterableAttributes": ["corpus_config_hash"]},
+                    "/stats": {"numberOfDocuments": 1, "isIndexing": False},
+                    "/documents": {"results": [], "total": 1},
+                }[suffix])
+
+            async def validate():
+                service = MeiliSearchService(base_url="http://meili.test", api_key="test-only", admin_key="test-only", index_name="judgments")
+                service._http = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+                try:
+                    assert await setup_meilisearch_index(service)
+                finally:
+                    await service.aclose()
+
+            asyncio.run(validate())
+            assert len(requests) == 4
+            with psycopg.connect(runtime_dsn, autocommit=True) as runtime_conn:
+                for column in ("run_id", "catalog", "status", "maintenance_complete"):
+                    assert runtime_conn.execute("SELECT has_column_privilege('juddges_corpus.runs',%s,'SELECT')", (column,)).fetchone()[0]
+                assert not runtime_conn.execute("SELECT has_table_privilege('juddges_corpus.runs','SELECT')").fetchone()[0]
+                for statement in ("SELECT index_definitions FROM juddges_corpus.runs", "SELECT * FROM juddges_corpus.runs",
+                                  "UPDATE juddges_corpus.runs SET status='failed'", "DELETE FROM juddges_corpus.runs"):
+                    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                        runtime_conn.execute(statement)
+        finally:
+            if created:
+                cluster.execute(psycopg.sql.SQL("DROP DATABASE {} WITH (FORCE)").format(psycopg.sql.Identifier(name)))
+            cluster.execute(psycopg.sql.SQL("ALTER ROLE juddges_runtime PASSWORD {}").format(psycopg.sql.Literal(previous)))
 
 
 def test_runtime_can_call_existing_rag_rpcs_and_loader_can_restore_indexes(conn):

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "scope": "Existing application snapshot before remote E5 and offsite seed changes",
+  "run_id": 46580259104,
+  "run_url": "https://github.com/elconcept/juddges-compute/actions/runs/46580259104",
+  "conclusion": "success",
+  "smoke_job_id": 142413902353,
+  "checks": [
+    "six linux/amd64 Bookworm image builds",
+    "authenticated GHCR pull",
+    "migrations and service health",
+    "backend health",
+    "Celery worker ping",
+    "Meilisearch search",
+    "GoTrue login, refresh and logout",
+    "PostgREST two-user and anonymous isolation"
+  ],
+  "artifact": {
+    "id": 15454787120,
+    "name": "tested-images",
+    "sha256": "e856045188ca6d984a64b3651507faa128442983d1ce2c62e0c70fd72bca407f",
+    "bytes": 1675
+  },
+  "source_repository": "elconcept/juddges-app",
+  "source_sha": "b6eb297ef1c869c3e0a1819a5c195033720d614f",
+  "workflow_repository": "elconcept/juddges-compute",
+  "workflow_sha": "dca4080a33ee39ce47e47cc08e85e6955fe95018",
+  "images": {
+    "postgres": "ghcr.io/elconcept/juddges-compute-postgres:b6eb297ef1c869c3e0a1819a5c195033720d614f@sha256:cb28fe52a3f06a62ad87c8feb2efef8822d16382974f0250e91e1f114ae6bf8f",
+    "auth": "ghcr.io/elconcept/juddges-compute-auth:b6eb297ef1c869c3e0a1819a5c195033720d614f@sha256:d8e3c3eb516e811ff0430364849da5812197f757f21764e246e01c195640c106",
+    "postgrest": "ghcr.io/elconcept/juddges-compute-postgrest:b6eb297ef1c869c3e0a1819a5c195033720d614f@sha256:8b1231c3076fd111417b0ea85b03b0992726bd909a93876bbba702b88b773a21",
+    "gateway": "ghcr.io/elconcept/juddges-compute-gateway:b6eb297ef1c869c3e0a1819a5c195033720d614f@sha256:54969f118c98a0b8a1d9df11a88a309ba23b00c3c2dbef006c136beabd4e5bf8",
+    "meilisearch": "ghcr.io/elconcept/juddges-compute-meilisearch:b6eb297ef1c869c3e0a1819a5c195033720d614f@sha256:8a1d238a7c281a3d4facbc79f0b16daafe0ac674c039f7b09f1a52a2f03fe930",
+    "backend": "ghcr.io/elconcept/juddges-compute-backend:b6eb297ef1c869c3e0a1819a5c195033720d614f@sha256:a3f95eb7991c6dccf8905e6172e40a47df3c0822efb403010988188813b35e5b"
+  },
+  "not_evidence_of": [
+    "anonymous GHCR pull",
+    "remote E5 query deployment",
+    "actual full-corpus snapshot restore",
+    "NAS deployment"
+  ]
+}

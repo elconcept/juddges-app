@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "run_id": 46581641661,
+  "run_url": "https://github.com/elconcept/juddges-compute/actions/runs/46581641661",
+  "app_commit": "b6eb297ef1c869c3e0a1819a5c195033720d614f",
+  "compute_commit": "997b1a319778fec2896fb58bd848094dd385f79f",
+  "conclusion": "success",
+  "actual_cpu": "Intel(R) Xeon(R) 6975P-C",
+  "vnni_present": true,
+  "avx2_without_vnni_qualified": false,
+  "model": {
+    "schema_version": 1,
+    "kind": "experimental-model-candidate",
+    "run_id": "46581641661",
+    "run_attempt": "1",
+    "compute_commit": "997b1a319778fec2896fb58bd848094dd385f79f",
+    "source_commit": "b6eb297ef1c869c3e0a1819a5c195033720d614f",
+    "release_tag": "e5-u8u8-pilot-46581641661-1",
+    "github_native_immutable": false,
+    "asset": {
+      "tag": "e5-u8u8-pilot-46581641661-1",
+      "name": "model_quint8_u8u8.onnx",
+      "bytes": 278685415,
+      "sha256": "31a95354bba92327ea360043820082efaf9eac1402fc755e49fa3d36701690aa"
+    },
+    "url": "https://github.com/elconcept/juddges-compute/releases/download/e5-u8u8-pilot-46581641661-1/model_quint8_u8u8.onnx",
+    "not_evidence_of": [
+      "sealed corpus",
+      "legal retrieval quality",
+      "remote query CPU qualification"
+    ]
+  },
+  "quantization": {
+    "schema_version": 1,
+    "variant": "u8u8",
+    "source_sha256": "84a4d426f7e87a6bf5bf195f0bae2c4a7d15f675b23ca96f42fab8326d7a77aa",
+    "source_bytes": 1110059084,
+    "model_sha256": "31a95354bba92327ea360043820082efaf9eac1402fc755e49fa3d36701690aa",
+    "model_bytes": 278685415,
+    "method": "onnxruntime.quantization.quantize_dynamic",
+    "parameters": {
+      "weight_type": "QUInt8",
+      "per_channel": true,
+      "reduce_range": false,
+      "op_types_to_quantize": null,
+      "extra_options": {
+        "MatMulConstBOnly": true
+      },
+      "use_external_data_format": false
+    },
+    "packages": {
+      "onnxruntime": "1.23.2",
+      "onnx": "1.19.1",
+      "protobuf": "6.33.0",
+      "ml_dtypes": "0.5.3",
+      "numpy": "2.3.5"
+    },
+    "python": "3.12.16",
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "quantization_seconds": 13.746176602000006,
+    "matmul_integer_weight_types": {
+      "UINT8": 72
+    },
+    "generation_process_peak_rss_mib": 5540.31640625,
+    "qualification": "candidate only; requires numerical comparison on the target CPU and real retrieval testing"
+  },
+  "weighted_chunks_per_second": 11.385002981499913,
+  "benchmark": {
+    "measured_at_utc": "2026-12-01T05:18:18Z",
+    "environment": "GitHub Actions hosted runner",
+    "github_actions": true,
+    "runner": {
+      "RUNNER_NAME": "GitHub Actions 1000004564",
+      "RUNNER_OS": "Linux",
+      "RUNNER_ARCH": "X64",
+      "ImageOS": "ubuntu24",
+      "ImageVersion": "20261122.23.1",
+      "GITHUB_RUN_ID": "46581641661",
+      "GITHUB_RUN_ATTEMPT": "1",
+      "GITHUB_SHA": "997b1a319778fec2896fb58bd848094dd385f79f"
+    },
+    "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+    "cpu_flags": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq monitor vmx ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd ida arat vnmi avx512vbmi umip pku ospke waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg tme avx512_vpopcntdq rdpid bus_lock_detect cldemote movdiri movdir64b md_clear serialize amx_bf16 avx512_fp16 amx_tile amx_int8 flush_l1d arch_capabilities",
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "requested_cpus": 4,
+    "intra_op_threads": 4,
+    "inter_op_threads": 1,
+    "python": "3.12.16",
+    "packages": {
+      "numpy": "2.3.5",
+      "onnxruntime": "1.23.2",
+      "tokenizers": "0.22.1",
+      "pyarrow": "22.0.0",
+      "psutil": "7.1.3"
+    },
+    "model": "intfloat/multilingual-e5-base",
+    "model_revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+    "model_file": "onnx/model_quint8_u8u8.onnx",
+    "model_sha256": "31a95354bba92327ea360043820082efaf9eac1402fc755e49fa3d36701690aa",
+    "model_load_seconds": 0.3968077990000154,
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "pooling": "attention-mask mean",
+    "normalization": "L2",
+    "dimensions": 768,
+    "passage_prefix": "passage: ",
+    "query_prefix": "query: ",
+    "truncation": false,
+    "sample": {
+      "dataset": "JuDDGES/juddges-pl",
+      "revision": "440826ddcca8e6a8d8999bd4c7711a6f98d270fc",
+      "file": "data/nsa-00045.parquet",
+      "source_sha256": "ef5a951440841b026d5cd184c0e58bb55e1eabd4868594f04fc32172096cf10d",
+      "documents": 4392,
+      "source_utf8_bytes": 63932700,
+      "original_chunks": 40882,
+      "original_tokens": {
+        "min": 41,
+        "p50": 438.0,
+        "p95": 496.0,
+        "p99": 526.0,
+        "max": 863,
+        "over_512": 840
+      },
+      "documents_requiring_token_aware_chunking": 577,
+      "token_aware_chunks": 40923,
+      "sample_count": 256,
+      "sample_sha256": "dc50579ca8f0f9977cc06f33b673e1be107fb9ddc17f9b77d59c453881ed2d85",
+      "sample_seed": 20261201,
+      "sample_tokens": {
+        "min": 62,
+        "mean": 417.69140625,
+        "p50": 439.0,
+        "p95": 498.0,
+        "max": 512
+      },
+      "scope": "One final NSA shard only; not a random sample of all three corpus configurations."
+    },
+    "measured_sample_count": 256,
+    "runs": [
+      {
+        "batch_size": 1,
+        "repeat": 0,
+        "chunks": 256,
+        "seconds": 22.457751454999993,
+        "process_cpu_seconds": 78.94570606,
+        "chunks_per_second": 11.399182171597333,
+        "peak_rss_mib_process_lifetime": 1253.1328125
+      },
+      {
+        "batch_size": 1,
+        "repeat": 1,
+        "chunks": 256,
+        "seconds": 22.513690435,
+        "process_cpu_seconds": 78.99113553,
+        "chunks_per_second": 11.370859021940708,
+        "peak_rss_mib_process_lifetime": 1253.1328125
+      }
+    ],
+    "query_warm_latency_seconds": {
+      "n": 9,
+      "median": 0.008641628999981776,
+      "p95": 0.009987207999995461
+    },
+    "peak_rss_mib_process_lifetime": 1253.1328125,
+    "timing_scope": "Warm model: tokenization, dynamic padding, inference, pooling, L2, float32 validation. Excludes download/model load, source read, checkpoint compression/upload, queue delays.",
+    "limits": [
+      "One NSA shard, not full-corpus quality or speed evaluation.",
+      "Affinity constrains 4 logical CPUs, but CPU model performance varies across hosts.",
+      "Official qint8_avx512_vnni artifact may have different performance/numerical accuracy on non-VNNI CPU; compare with pinned FP32 reference on each target CPU family.",
+      "Peak RSS observed; no 7GB memory cgroup was imposed.",
+      "No legal retrieval relevance labels were evaluated."
+    ]
+  },
+  "precision": {
+    "reference": "Pinned official intfloat/multilingual-e5-base FP32 ONNX graph",
+    "int8_receipt": "precision-int8-4cpu.json",
+    "fp32_receipt": "precision-fp32-4cpu.json",
+    "int8_final_batch_size": 1,
+    "fp32_final_batch_size": 1,
+    "sample_sha256": "dc50579ca8f0f9977cc06f33b673e1be107fb9ddc17f9b77d59c453881ed2d85",
+    "vector_files_sha256": {
+      "precision-int8-4cpu-sample-vectors.npy": "00ec137269c26d00e962d15186e2f49a35164ae4e5159d285ccb6c043f34fbbe",
+      "precision-int8-4cpu-query-vectors.npy": "4d109102dbf4e1d275b0f4f44a18ed8fc742f78340d151a65f67c72716da374e",
+      "precision-fp32-4cpu-sample-vectors.npy": "f2395842f6e0f4d9ad9f45b74a11e5e237ecd29e813312d656127fe0fd1b3e85",
+      "precision-fp32-4cpu-query-vectors.npy": "d307cc8933912692d4ca792b8b4d7bce61653b69ba11f58b0e5d6c581581fd60"
+    },
+    "passages_cosine_same_text": {
+      "n": 32,
+      "mean": 0.9784474939379739,
+      "min": 0.9584804567439215,
+      "p05": 0.9671552182838037,
+      "max": 0.9876155057084013
+    },
+    "queries_cosine_same_text": {
+      "n": 9,
+      "mean": 0.9834174786941257,
+      "min": 0.9775733369022613,
+      "p05": 0.9775733369022613,
+      "max": 0.988750957595223
+    },
+    "three_query_top10_set_overlap_against_same_small_sample": [
+      0.8,
+      1.0,
+      0.9
+    ],
+    "top10_metric_definition": "cardinality(intersection(INT8 top-k, FP32 top-k)) / k; k=min(10, number of passages)",
+    "limitations": [
+      "Numerical agreement, not labeled Polish legal retrieval accuracy.",
+      "Agreement applies only to the CPU, runtime and batch settings recorded in the two input receipts.",
+      "Dynamic quantization can be batch-dependent; verify the batch sizes in both named receipts.",
+      "Only a small random NSA passage sample and three illustrative queries."
+    ]
+  },
+  "artifact": {
+    "id": 15454777954,
+    "bytes": 214603,
+    "sha256": "f2518ae19a445bc2c18f776dc97644e94f91654fe261f1afb7ecae835c362d94"
+  },
+  "decision": "Use the reproducible U8U8 candidate for integration; AVX2-only and real query/retrieval qualification remain pending."
+}

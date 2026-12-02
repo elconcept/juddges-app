@@ -73,7 +73,7 @@ async def attach_embedding(doc: dict[str, Any], row: dict[str, Any]) -> dict[str
     (``_vectors.bge-m3: null``) so Meilisearch still accepts it for keyword
     search.
     """
-    if embedding_profile() == "vertex":
+    if embedding_profile() in ("vertex", "remote-e5"):
         doc.pop("_vectors", None)
         return doc
     text = build_embed_text(row)
@@ -105,7 +105,7 @@ async def attach_embeddings_batch(
     if len(docs) != len(rows):
         raise ValueError("docs and rows must have the same length")
 
-    if embedding_profile() == "vertex":
+    if embedding_profile() in ("vertex", "remote-e5"):
         for doc in docs:
             doc.pop("_vectors", None)
         return docs

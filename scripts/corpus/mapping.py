@@ -92,13 +92,15 @@ def throughput(documents, chunks, tokens, requests, retries, seconds):
 
 
 def input_rows(path, cfg):
+    from .core import profile_windows
+
     for batch in pq.ParquetFile(path).iter_batches(
         columns=["id", "full_text"], batch_size=32
     ):
         for row in batch.to_pylist():
             doc_id = uuid.UUID(row["id"])
             for i, (start, end, text) in enumerate(
-                windows(row["full_text"], cfg["window_bytes"], cfg["overlap_bytes"])
+                profile_windows(row["full_text"], cfg)
             ):
                 yield {
                     "id": str(

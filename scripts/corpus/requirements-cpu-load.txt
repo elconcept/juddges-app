@@ -1,0 +1,3 @@
+# Off-NAS CPU-profile loader: tokenizer validation only, no ONNX model/runtime.
+-r requirements-load.txt
+tokenizers==0.22.1

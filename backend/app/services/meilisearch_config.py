@@ -7,6 +7,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
+import httpx
+from juddges_search.corpus_profile import CorpusProfileError, corpus_read, full_corpus
 from juddges_search.vertex_embeddings import embedding_profile
 from loguru import logger
 
@@ -108,7 +110,7 @@ MEILISEARCH_INDEX_SETTINGS: dict[str, Any] = {
         "exactness",
     ],
     "filterableAttributes": [
-        *([_CORPUS_MARKER] if embedding_profile() == "vertex" else []),
+        *([_CORPUS_MARKER] if embedding_profile() in ("vertex", "remote-e5") else []),
         # original
         "jurisdiction",
         "court_level",
@@ -246,7 +248,7 @@ MEILISEARCH_INDEX_SETTINGS: dict[str, Any] = {
     # GitHub issue #200. Derived from the pipeline constants so the declared
     # dimensions can never drift from the vectors we actually ship.
     "embedders": {}
-    if embedding_profile() == "vertex"
+    if embedding_profile() in ("vertex", "remote-e5")
     else {
         EMBEDDER_NAME: {
             "source": "userProvided",
@@ -306,7 +308,7 @@ def transform_judgment_for_meilisearch(row: dict[str, Any]) -> dict[str, Any]:
 
     doc["id"] = str(row["id"])
 
-    if embedding_profile() == "vertex":
+    if embedding_profile() in ("vertex", "remote-e5"):
         metadata = row.get("metadata")
         if isinstance(metadata, dict) and _CORPUS_MARKER in metadata:
             marker = metadata[_CORPUS_MARKER]
@@ -417,6 +419,83 @@ def transform_judgment_for_meilisearch(row: dict[str, Any]) -> dict[str, Any]:
     return doc
 
 
+async def _validate_prebuilt_corpus_index(service: MeiliSearchService) -> bool:
+    """Read an existing lexical corpus under the loader's shared transaction lock.
+
+    Index creation and settings changes belong to the external builder. A
+    serving process must never repair a mismatch by reindexing the full corpus.
+    """
+    if not service.admin_configured:
+        raise CorpusProfileError("Prebuilt Meilisearch validation requires configured metadata read access")
+
+    try:
+        # corpus_read checks ready/model/dimensions and the full E5 config hash.
+        # Retain that transaction until every Meili metadata read completes, so
+        # a loader cannot change current_run or the profile during validation.
+        with corpus_read() as conn:
+            row = conn.execute(
+                """SELECT p.config_hash,p.current_run_id,r.status,r.maintenance_complete,
+                   r.catalog->>'config_hash' AS catalog_config_hash,
+                   (r.catalog->'config'=p.config) AS configuration_matches,
+                   (r.catalog->>'documents')::bigint AS documents
+                   FROM juddges_corpus.profile p
+                   JOIN juddges_corpus.runs r ON r.run_id=p.current_run_id
+                   WHERE p.singleton"""
+            ).fetchone()
+            if not (
+                row and row["current_run_id"] and row["status"] == "ready"
+                and row["maintenance_complete"] is True
+                and row["configuration_matches"] is True
+                and row["catalog_config_hash"] == row["config_hash"]
+                and isinstance(row["config_hash"], str)
+                and re.fullmatch(r"[0-9a-f]{64}", row["config_hash"])
+                and type(row["documents"]) is int and row["documents"] > 0
+            ):
+                raise CorpusProfileError("Prebuilt Meilisearch has no matching finalized corpus run")
+
+            async with service._client_ctx() as client:
+                async def metadata(suffix="", *, params=None):
+                    response = await client.get(
+                        f"{service.base_url}/indexes/{service.index_name}{suffix}",
+                        params=params, headers=service._admin_headers(),
+                    )
+                    if response.status_code != 200:
+                        raise CorpusProfileError(
+                            f"Prebuilt Meilisearch metadata unavailable (HTTP {response.status_code}); rebuild externally"
+                        )
+                    value = response.json()
+                    if not isinstance(value, dict):
+                        raise CorpusProfileError("Prebuilt Meilisearch returned invalid metadata")
+                    return value
+
+                index = await metadata()
+                if index.get("uid") != service.index_name or index.get("primaryKey") != "id":
+                    raise CorpusProfileError("Prebuilt Meilisearch index identity/primary key differs")
+                settings = await metadata("/settings")
+                searchable = settings.get("searchableAttributes", [])
+                if (
+                    settings.get("embedders", {}) != {}
+                    or not isinstance(searchable, list)
+                    or not ({"full_text", "*"} & set(searchable))
+                    or _CORPUS_MARKER not in settings.get("filterableAttributes", [])
+                ):
+                    raise CorpusProfileError("Prebuilt Meilisearch must be lexical with searchable text and the corpus marker")
+                stats = await metadata("/stats")
+                if stats.get("isIndexing") is not False or stats.get("numberOfDocuments") != row["documents"]:
+                    raise CorpusProfileError("Prebuilt Meilisearch is indexing or its document count differs from the current corpus")
+                marked = await metadata("/documents", params={
+                    "filter": f'{_CORPUS_MARKER} = "{row["config_hash"]}"', "limit": 0,
+                })
+                if marked.get("total") != row["documents"]:
+                    raise CorpusProfileError("Prebuilt Meilisearch corpus marker/count differs from the current full config hash")
+        logger.info("Existing Meilisearch corpus validated without index or settings changes")
+        return True
+    except CorpusProfileError:
+        raise
+    except (httpx.HTTPError, ValueError, TypeError, KeyError) as exc:
+        raise CorpusProfileError("Prebuilt Meilisearch validation failed; no settings were changed") from exc
+
+
 async def setup_meilisearch_index(service: MeiliSearchService) -> bool:
     """Create the Meilisearch index and apply settings.
 
@@ -424,6 +503,8 @@ async def setup_meilisearch_index(service: MeiliSearchService) -> bool:
     in prod while bge-m3 vector backfill is outstanding) doesn't take the rest
     of the settings — including filterableAttributes — down with it.
     """
+    if full_corpus():
+        return await _validate_prebuilt_corpus_index(service)
     if not service.admin_configured:
         logger.info("Meilisearch admin not configured — skipping index setup")
         return False
@@ -455,7 +536,7 @@ async def setup_meilisearch_index(service: MeiliSearchService) -> bool:
                 return False
         logger.info(f"Meilisearch index '{service.index_name}' safe settings applied")
 
-        if embedding_profile() == "vertex":
+        if embedding_profile() in ("vertex", "remote-e5"):
             registered = await service.get_settings_embedders()
             if registered:
                 removal = await service.update_settings_embedders(
@@ -694,7 +775,7 @@ JUDGMENT_SYNC_COLUMNS = ", ".join(
     [
         # Core columns
         "id",
-        *(["metadata"] if embedding_profile() == "vertex" else []),
+        *(["metadata"] if embedding_profile() in ("vertex", "remote-e5") else []),
         "case_number",
         "jurisdiction",
         "court_name",

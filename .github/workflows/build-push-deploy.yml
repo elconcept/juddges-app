@@ -119,7 +119,8 @@ jobs:
           "${dc[@]}" up -d --wait --wait-timeout 360
           "${dc[@]}" exec -T redis sh -ec '. /etc/os-release; test "$VERSION_CODENAME" = bookworm'
           curl -fsS --retry 5 http://127.0.0.1:31318/backend/health >/dev/null
-          "${dc[@]}" exec -T worker celery -A app.workers.celery_app inspect ping --timeout 6 | grep -q pong
+          "${dc[@]}" exec -T worker celery -A app.workers.celery_app inspect ping --timeout 6 | tee "$RUNNER_TEMP/celery-ping.txt"
+          grep -q pong "$RUNNER_TEMP/celery-ping.txt"
           set -a
           source "$RUNNER_TEMP/stack/.env"
           set +a

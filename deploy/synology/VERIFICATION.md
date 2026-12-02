@@ -2,11 +2,32 @@
 
 ## Stan bieżący: 2026-12-01
 
-Przygotowany kod i pełny bezpłatny census pozostają zachowane. Dostęp do
-narzędzi zarządzania działa, fork został utworzony, trwa publikacja wersji
-publicznej i pomiar dodatkowego wariantu CPU. Aplikacja ani pełny korpus nie
+Przygotowany kod i pełny census dotychczasowego chunkera pozostają zachowane.
+Publiczny snapshot aplikacji `b6eb297e` został opublikowany ze zweryfikowanym
+drzewem. Rzeczywisty runner GitHub Actions ponownie zaliczył 49 testów
+PostgreSQL/RAG/COPY, 37 testów korpusu i 13 testów wdrożenia; dowód jest w
+[receipcie hosted contracts](evidence/hosted-contracts-2026-12-01.json).
+Rzeczywisty run `46580259104` zaliczył wszystkie sześć obrazów i cały smoke
+stosu, w tym GoTrue/refresh/logout i izolację PostgREST; dokładne digesty oraz
+archiwum wynikowe są w [receipcie hosted stack](evidence/hosted-stack-2026-12-01.json).
+Pierwszy hosted pilot CPU zakończył się, ale graf VNNI został odrzucony na AVX2
+ze względu na zgodność numeryczną. Pilot U8U8 `46581641661` odtworzył dokładny
+SHA modelu i dał 11,385 chunk/s, ale jego Xeon miał VNNI. Ten wynik nie
+potwierdza jakości polskiego RAG. Kolejny run `46583116356` wykonał pomiar na
+przydziale EPYC 9V74 z AVX2 i bez flag VNNI: 2,709 chunk/s, średnie cosine
+dokumentów 0,97527 i minimum 0,96100 wobec FP32. Porównanie tych samych
+dokumentów między CPU dało średnie cosine U8U8 0,97265, więc wyników nie można
+uznawać za bitowo jednakowe między kernelami CPU. Receipts są w
+[wyniku portable](evidence/cpu-portable-hosted-2026-12-01.json) oraz
+[wyniku AVX2-only](evidence/cpu-avx2-u8u8-hosted-2026-12-01.json).
+Nowa ścieżka CPU wymaga własnego
+census i zgodnego zdalnego encodera zapytań. Aplikacja ani pełny korpus nie
 zostały jeszcze uruchomione na docelowych usługach. Szczegóły kont i bieżącej
 infrastruktury operatora nie są publikowane.
+
+Priorytet wykonania: publiczne Actions do buildów i embeddingów, zewnętrzny
+builder PostgreSQL/Meili i gotowe indeksy przed odtworzeniem na NAS.
+Pomiary pojemności NAS służą wyłącznie ochronie istniejących usług.
 
 ## 1. Zakres przygotowanego wdrożenia
 
@@ -24,7 +45,7 @@ infrastruktury operatora nie są publikowane.
   oryginalne ID NSA i dokładny pełny tekst.
 - Source-once Prepare, census, pilot, ograniczony Map, niezmienne Releases,
   binarne COPY, osobne potwierdzenia PostgreSQL/Meili i blokady czytelnik/loader.
-- Odłączone indeksowanie HNSW/GIN i VACUUM w istniejącym kontenerze PostgreSQL;
+- Zewnętrzne indeksowanie HNSW/GIN i VACUUM FREEZE w świeżym builderze PostgreSQL;
   dokładna kontrola manifestów/liczników/indeksów przed `ready=true`.
 
 ## 2. Pełny korpus i budżet
@@ -52,15 +73,12 @@ Nie obejmują czatu RAG ani faktury dostawcy. Dokładne liczniki oraz trzy scena
 `local-census-measurement.json`. Porównanie prawdziwego batchu wynika z jego
 licznika znaków niebiałych × 0,000020 / 1000 = 762,58271454 USD.
 
-Cały zbiór w tym profilu Vertex przekracza zarówno główny kredyt 300 USD,
-jak i deklarowane łącznie 500 USD. Pełny Map pozostaje zablokowany. Kod zachowuje skonfigurowany podział głównego budżetu 300 USD:
-270 USD na embeddingi i 30 USD rezerwy, bez samoczynnego zwiększenia wydatków.
-Nie potwierdzono, czy wskazane kredyty są uprawnione do tego SKU. Zgodnie z
-aktualnymi warunkami Google data rejestracji lub upgrade od 2026-11-16 ma
-znaczenie dla wyłączenia dawnych usług Vertex AI z Welcome credit. Kredytu
-AI Pro nie uznaje się automatycznie za środki tego samego projektu.
+Cały zbiór w tym profilu Vertex przekracza skonfigurowany limit operacyjny
+270 USD. Płatny Map tego profilu pozostaje zablokowany przez jego kalkulację.
+To nie blokuje darmowej ścieżki CPU Actions. Konta, pozostałe środki i warunki
+ich wykorzystania są prywatną konfiguracją operatora, poza tym raportem.
 
-**Zmiana overlapu nie domknie puli 500 USD dla tego modelu Vertex.** Z pełnego pokrycia tekstu wynika
+**Zmiana overlapu nie domknie limitu dla tego modelu Vertex.** Z pełnego pokrycia tekstu wynika
 dolna granica źródłowych znaków niebiałych:
 `nonspace_input − (all_input_characters − source_text_characters)` =
 **34 390 775 137**. Nawet przy zerowym overlapie i bez retry daje
@@ -94,7 +112,7 @@ wartości to **4 156 185 520 B (4.156 GB; 3.871 GiB)**; jest to granica, poniewa
 To nie jest rozmiar PostgreSQL ani wymagane wolne miejsce NAS-a. Tekst, JSON,
 TOAST, tabele, HNSW, GIN, B-tree, WAL, tymczasowe pliki i Meilisearch mają własny
 narzut. Rzeczywiste `pg_table_size`, `pg_indexes_size`, katalogi Meili i szczyt
-budowy wymagają pilota na wybranym wolumenie. Nie zmierzono sumy całego JSON
+budowy wymagają pilota na zewnętrznym builderze. Nie zmierzono sumy całego JSON
 Meili; sprawdzono każdy dokument i jego limit.
 
 Względem `vector(1536)` (6152 B) wartość jest około 4× mniejsza. Rzeczywisty

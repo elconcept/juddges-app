@@ -3,17 +3,22 @@
 import asyncio
 import os
 import re
+import sys
 import time
+from contextvars import ContextVar
 from typing import Any, Literal
 
 from fastapi import HTTPException
 from juddges_search.corpus_profile import (
     CorpusProfileError,
     checked_rpc,
+    corpus_read,
     full_corpus,
     require_ready_corpus,
 )
 from juddges_search.models import LegalDocument
+from juddges_search.remote_e5_embeddings import validate_vector
+from juddges_search.vertex_embeddings import embedding_profile
 from loguru import logger
 
 from app.config import settings
@@ -47,6 +52,9 @@ _INFERABLE_LIST_FILTER_FIELDS = (
     "cited_legislation",
 )
 _INFERABLE_DATE_FILTER_FIELDS = ("date_from", "date_to")
+_corpus_connection: ContextVar[Any | None] = ContextVar(
+    "document_search_corpus_connection", default=None
+)
 
 
 def _validate_search_query(query: str) -> None:
@@ -224,6 +232,13 @@ async def _generate_search_embedding(
 ) -> tuple[list[float] | None, float, bool]:
     if effective_alpha <= 0:
         return None, 0.0, False
+
+    if embedding_profile() == "remote-e5":
+        # The general cache below predates corpus profiles. Use the hash/task
+        # scoped cache in generate_embedding, and propagate every encoder error.
+        started = time.perf_counter()
+        vector = validate_vector(await generate_embedding(semantic_query))
+        return vector, (time.perf_counter() - started) * 1000, False
 
     from app.services.search_cache import get_cached_embedding, set_cached_embedding
 
@@ -569,7 +584,10 @@ async def _run_hybrid_search(
     search_start = time.perf_counter()
     if full_corpus():
         rows = await asyncio.to_thread(
-            checked_rpc, "search_judgments_hybrid", rpc_params
+            checked_rpc,
+            "search_judgments_hybrid",
+            rpc_params,
+            conn=_corpus_connection.get(),
         )
         return rows, (time.perf_counter() - search_start) * 1000
     rpc_query = supabase.rpc("search_judgments_hybrid", rpc_params)
@@ -758,6 +776,21 @@ def _build_search_pagination(
 
 
 async def run_document_search(request: SearchChunksRequest) -> SearchChunksResponse:
+    """Keep one checked corpus transaction across query preparation and retrieval."""
+    if not full_corpus() or (request.facets and not (request.query or "").strip()):
+        return await _run_document_search(request)
+    _validate_search_query(request.query)
+    guard = corpus_read()
+    conn = await asyncio.to_thread(guard.__enter__)
+    token = _corpus_connection.set(conn)
+    try:
+        return await _run_document_search(request)
+    finally:
+        _corpus_connection.reset(token)
+        await asyncio.to_thread(guard.__exit__, *sys.exc_info())
+
+
+async def _run_document_search(request: SearchChunksRequest) -> SearchChunksResponse:
     """Run the hybrid document search pipeline.
 
     Extracted from the `POST /documents/search` route handler so the MCP
@@ -826,7 +859,7 @@ async def run_document_search(request: SearchChunksRequest) -> SearchChunksRespo
     limit = request.limit_docs or 20
     offset = request.offset or 0
 
-    if full_corpus():
+    if full_corpus() and _corpus_connection.get() is None:
         await asyncio.to_thread(require_ready_corpus)
 
     # Full-response Redis cache (rabbit mode only). A hit here skips embedding,
@@ -910,18 +943,22 @@ async def run_document_search(request: SearchChunksRequest) -> SearchChunksRespo
         # field returned here is public-read under RLS. See the SECURITY
         # CONTRACT in app/services/search_cache.py before adding any
         # per-user signal to this code path.
-        cached_results = await get_cached_results(
-            query=keyword_query,
-            filters=effective_filters,
-            alpha=effective_alpha,
-            limit=limit,
-            offset=offset,
+        cached_results = (
+            None
+            if full_corpus()
+            else await get_cached_results(
+                query=keyword_query,
+                filters=effective_filters,
+                alpha=effective_alpha,
+                limit=limit,
+                offset=offset,
+            )
         )
         if cached_results is not None:
             results = cached_results
             search_time_ms = 0.0
         else:
-            supabase = await _get_search_client()
+            supabase = None if full_corpus() else await _get_search_client()
             results, search_time_ms = await _run_hybrid_search(supabase, rpc_params)
         fallback_time_ms = 0.0
         fallback_used = False
@@ -952,7 +989,7 @@ async def run_document_search(request: SearchChunksRequest) -> SearchChunksRespo
             if fallback_query:
                 enhanced_query_text = fallback_query
 
-        if cached_results is None and results:
+        if cached_results is None and results and not full_corpus():
             await set_cached_results(
                 query=keyword_query,
                 results=results,

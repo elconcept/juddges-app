@@ -4,9 +4,9 @@
 
 **Goal:** Uruchomić prywatny, funkcjonalny JuDDGES z pełnym polskim korpusem, przenosząc frontend, budowanie obrazów, przygotowanie danych i embedding poza DS1821+.
 
-**Architecture:** Vercel zachowuje Next.js i jego API. Cloudflare Worker przekazuje żądania do istniejącego tunelu i lekkiego stosu PostgreSQL/pgvector, PostgREST, GoTrue, router HTTP, Meilisearch, FastAPI, Redis oraz pojedynczy Celery. GitHub Actions przygotowuje niezmienne paczki w Releases, następnie pojedynczy loader wykonuje binarne COPY przez Cloudflare Access TCP, a ostatni etap odbudowuje indeksy.
+**Architecture:** Vercel zachowuje Next.js i jego API. Cloudflare Worker przekazuje żądania do istniejącego tunelu i stosu obsługującego dane: PostgreSQL/pgvector, PostgREST, GoTrue, router HTTP, Meilisearch, FastAPI, Redis oraz pojedynczy Celery. Publiczne GitHub Actions wykonują przygotowanie korpusu, embeddingi CPU i buildy. Zewnętrzny builder wykonuje binarne COPY, indeksowanie Meili, HNSW/GIN oraz końcowe utrwalenie PostgreSQL. NAS otrzymuje gotowy publiczny korpus przez sekwencyjne odtworzenie i służy do obsługi zapytań. Encoder zapytań również działa poza NAS-em.
 
-**Tech Stack:** PostgreSQL 16 + pgvector >=0.8, `halfvec(768)`, Python 3.12 Bookworm, obecny Next.js 16.4.6, Vertex REST embeddings + natywny klient Gemini dla RAG, PyArrow, psycopg3, Cloudflare Workers, GitHub Actions/Releases.
+**Tech Stack:** PostgreSQL 16 + pgvector >=0.8, `halfvec(768)`, Python 3.12 Bookworm, obecny Next.js 16.4.6, kandydat CPU E5/ONNX i zgodny zdalny query encoder, natywny klient Gemini dla RAG, PyArrow, psycopg3, Cloudflare Workers, GitHub Actions/Releases. Dotychczasowy profil Vertex zachowuje osobną tożsamość i swoje warunki kosztowe.
 
 **Spec:** [deploy/specs/USER_REQUIREMENTS.md](deploy/specs/USER_REQUIREMENTS.md)
 
@@ -14,9 +14,12 @@
 
 **Aktualny priorytet, 2026-12-01:** homelab i eksperymenty, maksymalne wykorzystanie darmowych zasobów oraz minimalne obciążenie Synology. Wolny RAM/dysk NAS-a jest wyłącznie warunkiem ochrony istniejących usług, a nie budżetem do wykorzystania. Buildy, przygotowanie korpusu oraz embeddingi dokumentów i zapytań pozostają poza NAS-em. Sprawdzamy także budowanie ciężkich indeksów poza NAS-em i sekwencyjne odtworzenie gotowych danych.
 
-**Stan wykonania, 2026-12-01:** kod Tasks 1–4 i pełny bezpłatny census są zachowane. Nowe Admin Tools/Diagnostics działają; odczytano rzeczywisty NAS i istniejący tunel. Utworzono publiczny fork `elconcept/juddges-app` oraz gałąź od przypiętego commitu bazowego. Trwa publikacja przygotowanego kodu przez połączone API GitHub, ponieważ lokalny git nie ma credential. Rozpoczęto rzeczywisty, ograniczony do dwóch CPU benchmark E5/ONNX i przygotowanie bezpłatnego pilota Actions. Nie uruchomiono nowych usług ani przetwarzania na NAS. Starsze szczegóły pozostają historycznym zapisem w [VERIFICATION.md](deploy/synology/VERIFICATION.md).
+**Stan wykonania, 2026-12-01:** kod Tasks 1–4 i pełny census dotychczasowego chunkera są zachowane. Publiczny snapshot aplikacji `b6eb297ef1c869c3e0a1819a5c195033720d614f` jest opublikowany i ma zweryfikowane drzewo. Osobne repo `elconcept/juddges-compute` uruchomiło rzeczywisty pilot CPU (run `46575739155`) oraz build/smoke (run `46577678502`). Po poprawieniu hasła jednorazowej roli CI przeszło 49 testów integracyjnych PostgreSQL/RAG/COPY, 37 testów korpusu i 13 testów wdrożenia. Trwa build obrazów i pomiar CPU; wyników tych etapów jeszcze nie zatwierdzono. Nie uruchomiono nowych usług ani przetwarzania na NAS. Starsze szczegóły pozostają historycznym zapisem w [VERIFICATION.md](deploy/synology/VERIFICATION.md).
 
 ### Korekta finansowania i ścieżka CPU — 2026-12-01
+
+Szczegółowy plan adaptera i wznowień: [CPU implementation](deploy/CPU_IMPLEMENTATION_PLAN.md).
+Zgodny encoder zapytań poza NAS-em: [remote query implementation](deploy/REMOTE_QUERY_PLAN.md).
 
 Szczegóły kont i finansowania są prywatną konfiguracją operatora, poza publicznym repozytorium. Obowiązuje skonfigurowany limit operacyjny 270 USD. Brak podglądu salda przez interfejs zarządzania nie blokuje bezpłatnych przygotowań ani CPU Actions. Nie utożsamiamy liczby projektów z liczbą kont i nie dopisujemy nieznanych kwot.
 
@@ -24,11 +27,11 @@ Wariant CPU jest dodatkową, poważnie ocenianą ścieżką. Nie podmieniamy mod
 
 - [x] Utworzyć publiczny fork i gałąź od istniejącego, przypiętego commitu bazowego.
 - [x] Rozpocząć rzeczywisty benchmark CPU na przypiętym publicznym pliku NSA i modelu 768D, bez API embeddingowego oraz bez obcinania tekstu.
-- [ ] Zapisać kompletny pomiar, manifest modelu i odtwarzalny workflow; opublikować kod i zweryfikować zgodność drzewa Git.
+- [x] Zapisać kompletny pomiar lokalny, manifest kandydata i odtwarzalny workflow; opublikować kod i zweryfikować zgodność drzewa Git. Pomiar lokalny nie zastępuje hosted pilota.
 - [ ] Uruchomić mały pilot na rzeczywistym standardowym runnerze Actions, sprawdzić CPU/ISA, pamięć, szybkość, query latency i odchylenie INT8 względem FP32.
 - [ ] Na podstawie pomiaru przygotować mapper CPU: maksymalnie 20 jobów, checkpoint przed limitem sześciu godzin, kolejne fale bez ponownego liczenia zakończonych jednostek, trwałe wyniki w Releases.
 - [ ] Użyć tego samego przypiętego encodera dla zapytań poza NAS-em; dobrać hosting z dostępnego free tier lub środków promocyjnych.
-- [ ] Ocenić budowę PostgreSQL/Meili na jednorazowym zewnętrznym workerze i przeniesienie gotowego, pozbawionego prywatnych danych obrazu korpusu na NAS. Dotychczasowy COPY/index-build na NAS pozostaje wariantem zapasowym.
+- [ ] Zbudować PostgreSQL/Meili na jednorazowym zewnętrznym workerze i przenieść gotowy, pozbawiony prywatnych danych snapshot korpusu na NAS. Zachować identyczne wersje obrazów, pełny spójny PGDATA po czystym zamknięciu, natywny snapshot Meili i ledger migracji. Przy pierwszej instalacji odtwarzać wyłącznie do nowych pustych ścieżek.
 
 Konkretny dokument analizy Gemini dotyczący tego pomysłu nie został jeszcze odnaleziony. Nie utożsamiamy z nim analizy innego projektu. Propozycję użytkownika sprawdzamy bez oczekiwania na ten dokument.
 

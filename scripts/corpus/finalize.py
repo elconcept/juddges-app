@@ -8,6 +8,7 @@ runs in autocommit, outside a transaction block. No paid API is used.
 from __future__ import annotations
 
 import contextlib
+import os
 import sys
 import tempfile
 import time
@@ -126,11 +127,22 @@ def finalize(
     max_seconds=2400,
     restore_only=False,
     deadline=None,
+    offsite=False,
+    parallel_workers=0,
 ):
-    if type(maintenance_memory_mb) is not int or not 16 <= maintenance_memory_mb <= 512:
-        raise ValueError("maintenance memory must be between 16 and 512 MiB")
-    if type(max_seconds) is not int or not 0 <= max_seconds <= 2700:
-        raise ValueError("finalization max-seconds must be 0..2700")
+    # Large index construction is an explicit external-builder operation. The
+    # older serving-host entrypoint keeps its conservative limits unchanged.
+    if type(offsite) is not bool:
+        raise ValueError("offsite must be an explicit boolean")
+    memory_limit, seconds_limit, workers_limit = (
+        (65536, 172800, 16) if offsite else (512, 2700, 0)
+    )
+    if type(maintenance_memory_mb) is not int or not 16 <= maintenance_memory_mb <= memory_limit:
+        raise ValueError(f"maintenance memory must be between 16 and {memory_limit} MiB")
+    if type(max_seconds) is not int or not 0 <= max_seconds <= seconds_limit:
+        raise ValueError(f"finalization max-seconds must be 0..{seconds_limit}")
+    if type(parallel_workers) is not int or not 0 <= parallel_workers <= workers_limit:
+        raise ValueError(f"parallel maintenance workers must be 0..{workers_limit}")
     run = loader.run()
     budget_deadline = time.monotonic() + max_seconds
     deadline = (
@@ -148,7 +160,10 @@ def finalize(
             "SELECT set_config('maintenance_work_mem',%s,false)",
             (f"{maintenance_memory_mb}MB",),
         )
-        conn.execute("SET max_parallel_maintenance_workers=0")
+        conn.execute(
+            "SELECT set_config('max_parallel_maintenance_workers',%s,false)",
+            (str(parallel_workers),),
+        )
         restore_indexes(loader, deadline)
         loader.restore_options()
         if restore_only:
@@ -157,7 +172,8 @@ def finalize(
             for table in TABLES:
                 _remaining(conn, deadline)
                 conn.execute(
-                    sql.SQL("VACUUM (ANALYZE) {}").format(
+                    sql.SQL("VACUUM ({}) {}").format(
+                        sql.SQL("FREEZE, ANALYZE" if offsite else "ANALYZE"),
                         sql.Identifier("public", table)
                     )
                 )
@@ -203,6 +219,9 @@ def main(argv=None):
     argument_parser.description = __doc__
     argument_parser.add_argument("--maintenance-memory-mb", type=int, default=256)
     argument_parser.add_argument("--restore-only", action="store_true")
+    argument_parser.add_argument("--offsite-builder", action="store_true",
+                                 help="Allow external-builder resource bounds and freeze the public seed")
+    argument_parser.add_argument("--parallel-workers", type=int, default=0)
     args = argument_parser.parse_args(argv)
     store = LocalStore(args.local_store) if args.local_store else GitHubStore()
     with tempfile.TemporaryDirectory(prefix="juddges-catalog-") as directory:
@@ -211,7 +230,10 @@ def main(argv=None):
         )
     with (
         connect() as conn,
-        contextlib.closing(MeiliClient.from_env()) as meili,
+        contextlib.closing(
+            MeiliClient.for_offsite(os.environ["OFFSITE_MEILI_URL"], os.environ["MEILI_MASTER_KEY"])
+            if args.offsite_builder else MeiliClient.from_env()
+        ) as meili,
         CorpusLoader(conn, store, catalog, meili=meili, run_id=args.run_id) as loader,
     ):
         status = finalize(
@@ -219,6 +241,8 @@ def main(argv=None):
             maintenance_memory_mb=args.maintenance_memory_mb,
             max_seconds=args.max_seconds,
             restore_only=args.restore_only,
+            offsite=args.offsite_builder,
+            parallel_workers=args.parallel_workers,
         )
         print(canonical({**loader.status(), "status": status}))
     return 0

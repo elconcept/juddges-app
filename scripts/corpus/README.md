@@ -88,3 +88,113 @@ Dla `claim-NNNN.json` przed usunięciem pustego wpisu powstaje osobny `reconcile
 | `byte_start`, `byte_end` | Int64, półotwarty zakres bajtów UTF-8; oba offsety na granicach znaków |
 | `token_count` | Int32, faktyczny licznik modelu z odpowiedzi Vertex |
 | `embedding` | `fixed_size_binary[1536]`, 768 kolejnych liczb IEEE-754 binary16 little-endian po L2. Konwertuj na format sieciowy pgvector podczas COPY |
+
+## CPU E5: osobny census, trwałe wyniki i rzeczywista bramka UI/RAG
+
+Workflow **Public CPU corpus census and Map** (`cpu-corpus-release.yml`) obsługuje
+jawny profil `intfloat/multilingual-e5-base` / `e5-base-768-onnx-int8-v1`.
+Ma osobny hash konfiguracji i własne tagi Prepare, Map oraz katalogów.
+Nie używa census ani wektorów Vertex. Dotychczasowy workflow Vertex i jego
+ograniczenia finansowe pozostają oddzielne.
+
+Po pomyślnym hosted benchmarku można przygotować CPU `census` i trzy jednostki
+`pilot`. Pełna faza `wave` wymaga ukończonego, immutable katalogu tego pilota,
+rzeczywistych pomiarów oraz **wykonanego testu UI/RAG ze zgodnym zdalnym
+encoderem zapytań**. Darmowe obliczenia nie znoszą tej bramki. Ta implementacja
+nie uruchamia testów UI i nie oznacza ich automatycznie jako zaliczone.
+
+### Zasoby i powtarzalność
+
+- Workflow działa wyłącznie w publicznym repozytorium na standardowym
+  `ubuntu-24.04`, z najwyżej 20 jobami. Nie ma Google ADC/WIF, płatnego API
+  embeddingów ani dostępu do NAS.
+- Fala nadal obejmuje najwyżej 200 jednostek. Każdy z 20 jobów dostaje stały
+  podzbiór `units[worker_index::20]`, wyznaczony przed pomijaniem gotowych danych.
+  Pilot korzysta z jednego joba i wszystkich trzech jednostek.
+- Jeden proces inferencji pozostaje załadowany przez cały podzbiór i używa
+  czterech dozwolonych CPU; to wariant wybrany z rzeczywistego hosted pilota.
+  Pula obsługuje też eksperymentalne 2×2. **Batch zawsze wynosi 1**: dynamiczne INT8 może zależeć
+  od składu partii. Jeden koordynator publikuje wyniki danego joba.
+- Model, tokenizer, runtime, prefiksy, mean/L2 i kodek wynikowy są przypięte
+  w konfiguracji. Limit 512 tokenów obejmuje prefiks i specials. Dla CPU
+  `token_count` w Parquet pochodzi z tego tokenizera, nie z odpowiedzi Vertex.
+- Checkpoint zawiera najwyżej 4096 chunków; przy końcu czasu zapisuje się
+  ukończony prefiks jako `part-start-end.parquet`. Format końcowych dokumentów,
+  chunków, deskryptorów i katalogów pozostaje zgodny z loaderem.
+- Job ma 355 minut. Od pierwszego kroku biegnie 345 minut budżetu; przyjmowanie
+  nowych tekstów kończy się dwie minuty wcześniej. Ostatnie dziesięć minut
+  pozostaje na receipts i handoff. Upload używa obecnego backoff GitHuba,
+  native SHA-256 i kontroli immutable Releases. Limity publikowania mogą
+  wydłużyć pracę lub wymagać wznowienia.
+
+Komenda identyfikująca profil nie ładuje modelu:
+
+```bash
+python -m scripts.corpus.cli --model intfloat/multilingual-e5-base config
+```
+
+Kod `cpu_mapping.py` nie tworzy finansowych claimów. Najpierw utrwala ukończony
+Parquet i CPU `pending.json`, potem wysyła payload. Po awarii uploadu odzyskuje
+dokładne bajty zamiast ponownie liczyć zapisane wektory. Zakres utracony przed
+utrwaleniem może być przeliczony bez opłat za model; istniejących assetów nigdy
+nie nadpisuje. Ukończone jednostki są weryfikowane i pomijane bez pobierania
+wagi modelu.
+
+### Receipt wymagany przed pełnymi falami
+
+Ustaw zmienną repozytorium `CORPUS_CPU_PILOT_EVIDENCE` dopiero po faktycznych
+testach. Poniższy szablon **celowo nie przechodzi bramki**:
+
+```json
+{
+  "schema_version": 1,
+  "config_hash": null,
+  "pilot_sha256": null,
+  "ui_smoke_passed": false,
+  "rag_smoke_passed": false,
+  "polish_retrieval_passed": false,
+  "rag_citations_verified": false,
+  "evidence_ref": null,
+  "verified_at_utc": null,
+  "query_encoder": {
+    "execution": "remote",
+    "profile_hash": null,
+    "model_sha256": null,
+    "tokenizer_sha256": null,
+    "evidence_ref": null
+  }
+}
+```
+
+`config_hash` i `query_encoder.profile_hash` muszą być pełnym hashem bieżącej
+konfiguracji CPU. `pilot_sha256` wskazuje dokładny SHA pliku `catalog.json`
+w immutable Release pilota. Oba SHA artefaktów encodera muszą odpowiadać
+konfiguracji; query musi działać poza NAS. `verified_at_utc` jest rzeczywistym
+czasem w UTC, a oba `evidence_ref` wskazują zachowane dowody wykonanych testów
+i tożsamości zdalnego encodera. Nie umieszczać w tym obiekcie haseł, tokenów
+ani prywatnego inventory infrastruktury.
+
+Bramka sprawdza taki receipt i komplet trzech wyników pilota z pomiarami
+batch-1. Jest to jawne potwierdzenie operatora poparte wskazanym raportem,
+a nie automatycznie przeprowadzony test przeglądarkowy. Brak lub niezgodność
+dowodu zatrzymuje pełny Map, agregację pełnej fali oraz końcowy katalog.
+Fazy `census` i `pilot` pozostają dostępne bez tego receipt.
+
+### Wznowienie
+
+Po zakończeniu czasu powtórz tę samą fazę/falę. Ukończone jednostki i checkpointy
+są odczytywane z Releases. Jeśli job zapisał artefakt
+`cpu-pending-<attempt>-<worker>`, podaj jego `recovery_run_id` oraz
+`recovery_attempt`; workflow wymaga tego samego repozytorium, pliku workflow
+i commitu. Każdy payload jest dodatkowo wiązany z config, jednostką i zakresem.
+
+Receipts mają stałą nazwę bucketu w obrębie danego run, dzięki czemu ponowienie
+samych nieudanych jobów zachowuje receipts już udanych jobów. Gdy krótkotrwałe
+receipts wygasną, ponów całą falę — gotowe jednostki nadal nie wymagają
+inferencji. Zerobajtowy `starter` w Release wymaga jawnego `repair-upload`
+z jego dokładnym ID; CPU nie może tą komendą naprawiać finansowego ledgeru Vertex.
+
+Zakończenie wszystkich fal pozwala utworzyć `catalog`; status partial nie jest
+pełnym katalogiem. Korpus może następnie zostać załadowany i zindeksowany na
+zewnętrznym builderze przed odtworzeniem snapshotu na NAS. Backend nadal wymaga
+oddzielnej integracji z tym samym zdalnym profilem E5.

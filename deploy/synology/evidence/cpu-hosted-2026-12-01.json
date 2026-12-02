@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "repository": "elconcept/juddges-compute",
+  "run_id": 46575739155,
+  "job_id": 142397627883,
+  "workflow_conclusion": "success",
+  "model_acceptance": "rejected on the measured AVX2 runner: numerical drift is too large for full-corpus use",
+  "run_url": "https://github.com/elconcept/juddges-compute/actions/runs/46575739155",
+  "source_commit": "b6eb297ef1c869c3e0a1819a5c195033720d614f",
+  "compute_commit": "4e6ec57bfeb6f236d23d4ad07f41942daceb2192",
+  "artifact_sha256": "f766d0f864d5aa71ceafe5358b0bc30844ce9124442314eba455682c7f372469",
+  "cpu_model": "AMD EPYC 7763 64-Core Processor",
+  "cpu_features": "AVX2; no VNNI",
+  "batch_1_chunks_per_second": {
+    "one_2cpu_warm": 1.926631117802871,
+    "one_4cpu_warm": 3.6249586645910368,
+    "two_2cpu_whole_wall": 3.4345982623571825
+  },
+  "precision_comparison": {
+    "reference": "Pinned official intfloat/multilingual-e5-base FP32 ONNX graph",
+    "int8_receipt": "precision-int8-4cpu.json",
+    "fp32_receipt": "precision-fp32-4cpu.json",
+    "int8_final_batch_size": 1,
+    "fp32_final_batch_size": 1,
+    "sample_sha256": "dc50579ca8f0f9977cc06f33b673e1be107fb9ddc17f9b77d59c453881ed2d85",
+    "vector_files_sha256": {
+      "precision-int8-4cpu-sample-vectors.npy": "8502bbb5eea8ae61301d4e6d9c6bd4398798f48584f2cc04e8399a550671ba6d",
+      "precision-int8-4cpu-query-vectors.npy": "54b0ac4c13feeefa72eb0b6a07434bb652e9db0073025a8120e18cbe11d984c4",
+      "precision-fp32-4cpu-sample-vectors.npy": "711ee8ed757074f56906321306243e88e7860739711fc312959dc8d3edb6408e",
+      "precision-fp32-4cpu-query-vectors.npy": "7b477b941a8c7f468b1afc3e14381378185a9b3a81b59d53f5097d07e37c0699"
+    },
+    "passages_cosine_same_text": {
+      "n": 32,
+      "mean": 0.8913355382295371,
+      "min": 0.8421237096159535,
+      "p05": 0.8669986710584998,
+      "max": 0.977058980679578
+    },
+    "queries_cosine_same_text": {
+      "n": 9,
+      "mean": 0.8968931650912944,
+      "min": 0.8843768616188299,
+      "p05": 0.8843768616188299,
+      "max": 0.9167377064906491
+    },
+    "three_query_top10_set_overlap_against_same_small_sample": [
+      0.6,
+      0.7,
+      0.5
+    ],
+    "top10_metric_definition": "cardinality(intersection(INT8 top-k, FP32 top-k)) / k; k=min(10, number of passages)",
+    "limitations": [
+      "Numerical agreement, not labeled Polish legal retrieval accuracy.",
+      "Agreement applies only to the CPU, runtime and batch settings recorded in the two input receipts.",
+      "Dynamic quantization can be batch-dependent; verify the batch sizes in both named receipts.",
+      "Only a small random NSA passage sample and three illustrative queries."
+    ]
+  },
+  "limits": [
+    "Throughput covers one deterministic sample of the last NSA shard, not a full-corpus census.",
+    "Warm and whole-wall timing scopes differ.",
+    "Cosine/overlap are numerical agreement measurements, not labeled Polish legal retrieval accuracy.",
+    "The VNNI graph is not approved for production on this runner. Portable AVX2 quantization will be measured separately.",
+    "No NAS inference or deployment."
+  ]
+}

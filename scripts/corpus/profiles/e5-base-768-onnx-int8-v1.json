@@ -1,0 +1,50 @@
+{
+  "provider": "onnxruntime",
+  "model": "intfloat/multilingual-e5-base",
+  "profile": "e5-base-768-onnx-int8-v1",
+  "model_revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+  "model_file": "onnx/model_quint8_u8u8.onnx",
+  "model_sha256": "31a95354bba92327ea360043820082efaf9eac1402fc755e49fa3d36701690aa",
+  "tokenizer_file": "tokenizer.json",
+  "tokenizer_sha256": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+  "onnxruntime_version": "1.23.2",
+  "tokenizers_version": "0.22.1",
+  "numpy_version": "2.3.5",
+  "dimensions": 768,
+  "document_task": "document",
+  "query_task": "query",
+  "document_prefix": "passage: ",
+  "query_prefix": "query: ",
+  "pooling": "attention-mask-mean-f64",
+  "normalization": "L2-f64-then-f32-then-f16le",
+  "batch_size": 1,
+  "max_tokens": 512,
+  "pad_token_id": 1,
+  "chunker": "utf8-e5-token-bounded-v1",
+  "window_bytes": 1800,
+  "overlap_bytes": 160,
+  "checkpoint_chunks": 4096,
+  "budget_policy": "cpu-no-embedding-api-charge-v1",
+  "model_download_url": "https://github.com/elconcept/juddges-compute/releases/download/e5-u8u8-pilot-46581641661-1/model_quint8_u8u8.onnx",
+  "model_source_sha256": "84a4d426f7e87a6bf5bf195f0bae2c4a7d15f675b23ca96f42fab8326d7a77aa",
+  "quantization": {
+    "method": "onnxruntime.quantization.quantize_dynamic",
+    "parameters": {
+      "weight_type": "QUInt8",
+      "per_channel": true,
+      "reduce_range": false,
+      "op_types_to_quantize": null,
+      "extra_options": {
+        "MatMulConstBOnly": true
+      },
+      "use_external_data_format": false
+    },
+    "packages": {
+      "onnxruntime": "1.23.2",
+      "onnx": "1.19.1",
+      "protobuf": "6.33.0",
+      "ml_dtypes": "0.5.3",
+      "numpy": "2.3.5"
+    }
+  }
+}

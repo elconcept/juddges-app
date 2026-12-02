@@ -5,6 +5,11 @@ import os
 from abc import ABC, abstractmethod
 from enum import Enum
 
+from juddges_search.remote_e5_embeddings import (
+    RemoteE5Settings,
+    remote_e5_client,
+    remote_e5_model,
+)
 from juddges_search.vertex_embeddings import (
     DIMENSION,
     embedding_profile,
@@ -20,6 +25,7 @@ class EmbeddingProviderType(str, Enum):
 
     TEI = "tei"
     VERTEX = "vertex"
+    REMOTE_E5 = "remote-e5"
 
 
 class EmbeddingModelConfig(BaseModel):
@@ -167,18 +173,49 @@ class VertexEmbeddingProvider(BaseEmbeddingProvider):
         return await asyncio.to_thread(lambda: vertex_client().embed_documents(texts))
 
 
+class RemoteE5EmbeddingProvider(BaseEmbeddingProvider):
+    """Pass raw text to the pinned remote encoder; never character-truncate."""
+
+    def __init__(self, config: EmbeddingModelConfig):
+        super().__init__(config)
+        self.settings = RemoteE5Settings.from_env()
+        self.config_hash = self.settings.config_hash
+
+    async def embed_text(self, text: str) -> list[float]:
+        return await asyncio.to_thread(lambda: remote_e5_client().embed_query(text))
+
+    async def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        return await asyncio.to_thread(
+            lambda: remote_e5_client().embed_documents(texts)
+        )
+
+
 _PROVIDER_CLASSES = {
     EmbeddingProviderType.VERTEX: VertexEmbeddingProvider,
     EmbeddingProviderType.TEI: TEIEmbeddingProvider,
+    EmbeddingProviderType.REMOTE_E5: RemoteE5EmbeddingProvider,
 }
 
 # Singleton provider cache
 _active_provider: BaseEmbeddingProvider | None = None
-_active_model_id: str | None = None
+_active_model_id: str | tuple[str, RemoteE5Settings] | None = None
 
 
 def get_model_config(model_id: str) -> EmbeddingModelConfig:
     """Get configuration for a specific model."""
+    if embedding_profile() == "remote-e5":
+        model = remote_e5_model()
+        RemoteE5Settings.from_env()
+        if model_id != f"remote-e5/{model}":
+            raise ValueError("remote-e5 deployment requires the configured E5 profile")
+        return EmbeddingModelConfig(
+            provider=EmbeddingProviderType.REMOTE_E5,
+            model_name=model,
+            dimensions=768,
+            max_input_length=65536,
+            description="Remote E5 batch-1 encoder; 512-token limit, no truncation",
+            is_default=True,
+        )
     if embedding_profile() == "vertex":
         model = vertex_model()
         if model_id != f"vertex/{model}":
@@ -199,6 +236,8 @@ def get_model_config(model_id: str) -> EmbeddingModelConfig:
 
 def get_default_model_id() -> str:
     """Get the ID of the default embedding model."""
+    if embedding_profile() == "remote-e5":
+        return f"remote-e5/{remote_e5_model()}"
     if embedding_profile() == "vertex":
         return f"vertex/{vertex_model()}"
     active_model = os.getenv("EMBEDDING_MODEL_ID", "")
@@ -222,7 +261,12 @@ def get_embedding_provider(model_id: str | None = None) -> BaseEmbeddingProvider
         model_id = get_default_model_id()
 
     config = get_model_config(model_id)
-    if _active_provider is not None and _active_model_id == model_id:
+    cache_id = (
+        (model_id, RemoteE5Settings.from_env())
+        if config.provider == EmbeddingProviderType.REMOTE_E5
+        else model_id
+    )
+    if _active_provider is not None and _active_model_id == cache_id:
         return _active_provider
 
     provider_class = _PROVIDER_CLASSES.get(config.provider)
@@ -231,7 +275,7 @@ def get_embedding_provider(model_id: str | None = None) -> BaseEmbeddingProvider
 
     logger.info(f"Initializing embedding provider: {model_id} ({config.provider})")
     _active_provider = provider_class(config)
-    _active_model_id = model_id
+    _active_model_id = cache_id
     return _active_provider
 
 
@@ -241,7 +285,7 @@ def list_available_models() -> list[dict]:
     models = []
     registry = (
         {default_model_id: get_model_config(default_model_id)}
-        if embedding_profile() == "vertex"
+        if embedding_profile() in ("vertex", "remote-e5")
         else AVAILABLE_MODELS
     )
     for model_id, config in registry.items():

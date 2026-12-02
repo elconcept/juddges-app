@@ -11,6 +11,7 @@ from juddges_mcp.http import mcp_mount
 from juddges_search.chains.chat import chat_chain
 from juddges_search.chains.enhance_query import enhance_query_chain
 from juddges_search.chains.qa import chain
+from juddges_search.corpus_profile import full_corpus
 from juddges_search.llms import llm_provider
 from juddges_search.vertex_embeddings import (
     embedding_profile,
@@ -110,6 +111,10 @@ def validate_environment_variables():
     if embedding_profile() == "vertex":
         vertex_project()
         vertex_location("GCP_LOCATION")
+    elif embedding_profile() == "remote-e5":
+        from juddges_search.remote_e5_embeddings import RemoteE5Settings
+
+        RemoteE5Settings.from_env()
     if llm_provider() == "vertex":
         vertex_project()
         vertex_location("VERTEX_CHAT_LOCATION", "global")
@@ -297,7 +302,7 @@ async def _app_lifespan(app: FastAPI):
         "Using shared Supabase client for database and vector search operations"
     )
 
-    # Step 6: Initialize Meilisearch indexes (optional — non-blocking)
+    # Step 6: Validate a prebuilt corpus, or initialize legacy optional indexes.
     try:
         # Process-lifetime singleton: shares one httpx connection pool across all
         # search requests (#180). Installed for the get_search_service dependency
@@ -312,17 +317,20 @@ async def _app_lifespan(app: FastAPI):
         meili_service = MeiliSearchService.from_env()
         app.state.meili_service = meili_service
         set_search_service_singleton(meili_service)
-        if meili_service.admin_configured:
-            logger.info("Setting up Meilisearch judgments index...")
+        if full_corpus() or meili_service.admin_configured:
             await setup_meilisearch_index(meili_service)
 
-            # Reuse the singleton's cached topics sub-service so its client is
-            # torn down by the same aclose() cascade on shutdown.
-            logger.info("Setting up Meilisearch topics index...")
-            await setup_topics_meilisearch_index(meili_service._topics_service)
+            if not full_corpus():
+                # The external builder owns all full-corpus index settings.
+                # Legacy deployments retain their existing auxiliary setup.
+                logger.info("Setting up Meilisearch topics index...")
+                await setup_topics_meilisearch_index(meili_service._topics_service)
         else:
             logger.info("Meilisearch admin key not configured — skipping index setup")
     except Exception as e:
+        if full_corpus():
+            # A serving process cannot fix a missing/mismatched snapshot safely.
+            raise
         logger.warning(f"Meilisearch index setup failed (non-fatal): {e}")
 
     # Step 7: Preload datasets (DISABLED - datasets are loaded on-demand)
@@ -334,10 +342,8 @@ async def _app_lifespan(app: FastAPI):
         "Session cleanup delegated to Redis TTL — no background sweep task needed"
     )
 
-    # Step 9: Eagerly initialize the embedding provider so misconfiguration
-    # (e.g. unreachable TEI endpoint) fails loudly at startup, not on first
-    # search request. The init also logs the active provider + URL + dim,
-    # which is the canonical source of truth for "which embedder is live".
+    # Step 9: Validate local settings and construct the provider wrapper.
+    # Construction sends no encoder request or credential-discovery probe.
     try:
         from app.embedding_providers import get_default_model_id, get_embedding_provider
 
@@ -349,6 +355,8 @@ async def _app_lifespan(app: FastAPI):
             f"max_input={provider.config.max_input_length})"
         )
     except Exception as e:
+        if embedding_profile() == "remote-e5":
+            raise
         logger.warning(
             f"Embedding provider init failed (search will fall back to BM25): {e}"
         )

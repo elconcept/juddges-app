@@ -736,7 +736,7 @@ class MeiliSearchService:
         if filters:
             payload["filter"] = filters
 
-        if embedding_profile() == "vertex":
+        if embedding_profile() in ("vertex", "remote-e5"):
             # Corpus vectors live in PostgreSQL. Meili supplies keyword results only.
             semantic_ratio = 0
 

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "scope": "Existing application snapshot; before CPU mapper integration",
+  "repository": "elconcept/juddges-compute",
+  "app_commit": "b6eb297ef1c869c3e0a1819a5c195033720d614f",
+  "compute_commit": "9e294d41913129d2a81f0e1b4bac100d13b10453",
+  "run_id": 46577678502,
+  "job_id": 142404157613,
+  "url": "https://github.com/elconcept/juddges-compute/actions/runs/46577678502/job/142404157613",
+  "contracts_job_conclusion": "success",
+  "deployment_unittest_count": 13,
+  "corpus_unittest_count": 37,
+  "postgres_rag_copy_pytest_passed": 49,
+  "pytest_seconds": 44.93,
+  "pytest_warnings": 1,
+  "fixture_fix": "Create disposable juddges_loader with the test DSN password; keep SCRAM",
+  "not_evidence_of": ["image build success", "full stack smoke success", "CPU model quality", "NAS deployment"]
+}

@@ -1,3 +1,11 @@
 services:
   juddges-gateway:
     ports: ["127.0.0.1:31318:8080"]
+  # This disposable authentication/image smoke has no imported corpus. The
+  # production full-corpus startup separately requires an existing ready seed.
+  backend:
+    environment:
+      FULL_CORPUS_BACKEND: ""
+  worker:
+    environment:
+      FULL_CORPUS_BACKEND: ""

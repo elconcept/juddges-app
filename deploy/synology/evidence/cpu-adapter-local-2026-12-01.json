@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "scope": "Local managed workspace, not Actions or Cloud Run",
+  "config_hash": "901c365f7e491fc7ef10244e48d42a90f128fd833b78301eaa71db65075d8b7d",
+  "passages": 8,
+  "queries": 3,
+  "document_fp32_bitwise_equal_to_frozen_benchmark": true,
+  "query_fp32_bitwise_equal_to_frozen_benchmark": true,
+  "two_process_fp16_equal_to_single_encoder": true,
+  "pool_wall_seconds_including_startup": 4.550880877000054,
+  "model_sha256": "2523551878658b305550d8759443822dbfda9ed9c8012ef2c354ba2c5b9de503",
+  "tokenizer_sha256": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "production_hardware_qualification": false,
+  "reference_benchmark_script_sha256": "3ad40f3d361d52028aa2fdc186c401d8bc2d4e506f2ca0bc5ec231c958147193"
+}
