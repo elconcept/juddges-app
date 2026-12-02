@@ -135,6 +135,20 @@ class PilotTests(unittest.TestCase):
         self.assertNotIn(secret, str(caught.exception))
         self.assertIn("[redacted]", str(caught.exception))
 
+    def test_restored_meili_query_starts_with_a_signal_forwarding_init(self):
+        commands = Mock(spec=pilot.Commands)
+        states = [{"Running": True}, {"Running": False, "OOMKilled": False, "ExitCode": 143}]
+        responses = [{"status": "available"}, {"hits": [
+            {"source_id": "fixture", "metadata": {"synthetic": True, "marker": "synalpha"}},
+        ]}]
+        with (patch.object(pilot.runtime, "container_state", side_effect=states),
+              patch.object(pilot.runtime, "meili_json", side_effect=responses)):
+            hits = pilot.restored_meili_query(commands, Path("/runner/restore"), self.images["meilisearch"],
+                                             "disposable-synthetic-key", "fixture-query")
+        self.assertEqual(["fixture"], hits)
+        run_args = commands.run.call_args_list[0].args[0]
+        self.assertIn("--init", run_args)
+
     @unittest.skipUnless(all(importlib.util.find_spec(name) for name in ("pyarrow", "psycopg", "pytest")),
                          "hosted pilot fixture dependencies are installed separately")
     def test_real_localstore_fixture_is_two_synthetic_documents_with_fixed_vectors(self):

@@ -1,61 +1,61 @@
 {
   "schema_version": 1,
-  "scope": "Actual hosted SQL contracts, six image builds and disposable stack smoke; offsite synthetic load/seal/Meili snapshot reached packing, which rejected mixed PG ownership",
+  "scope": "Actual hosted SQL contracts, six image builds and full stack smoke; physical PG/native Meili pack and restore completed, activation failed",
   "source_repository": "elconcept/juddges-app",
-  "source_commit": "72dab1cef3a63a934342364b0a25dfb7d50cdfec",
+  "source_commit": "910f128683fe75b1c895eac415a671851af5cd4c",
   "workflow_repository": "elconcept/juddges-compute",
-  "workflow_commit": "fa7bace639634268171eebea9d4f4a3e917262ad",
-  "run_id": 46798096790,
-  "run_url": "https://github.com/elconcept/juddges-compute/actions/runs/46798096790",
+  "workflow_commit": "9616e3267da184e9c8ed0a56dc53332939fc0a00",
+  "run_id": 46800553787,
+  "run_url": "https://github.com/elconcept/juddges-compute/actions/runs/46800553787",
   "jobs": [
     {
-      "id": 143177121278,
+      "id": 143185595126,
       "name": "contracts",
       "conclusion": "success"
     },
     {
-      "id": 143178166604,
-      "name": "build (auth)",
-      "conclusion": "success"
-    },
-    {
-      "id": 143178166607,
-      "name": "build (meilisearch)",
-      "conclusion": "success"
-    },
-    {
-      "id": 143178166613,
-      "name": "build (gateway)",
-      "conclusion": "success"
-    },
-    {
-      "id": 143178166632,
-      "name": "build (postgrest)",
-      "conclusion": "success"
-    },
-    {
-      "id": 143178166706,
+      "id": 143186753186,
       "name": "build (postgres)",
       "conclusion": "success"
     },
     {
-      "id": 143178166712,
+      "id": 143186753222,
+      "name": "build (meilisearch)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143186753274,
+      "name": "build (postgrest)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143186753280,
       "name": "build (backend)",
       "conclusion": "success"
     },
     {
-      "id": 143178784475,
+      "id": 143186753319,
+      "name": "build (gateway)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143186753350,
+      "name": "build (auth)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143187364340,
       "name": "smoke",
       "conclusion": "success"
     },
     {
-      "id": 143179395353,
+      "id": 143188004852,
       "name": "offsite-pilot",
       "conclusion": "failure"
     }
   ],
   "contracts": {
-    "deployment_pytest_passed": 95,
+    "deployment_pytest_passed": 99,
     "deployment_subtests_passed": 15,
     "corpus_unittest_passed": 60,
     "synology_unittest_passed": 13,
@@ -63,18 +63,18 @@
     "remote_e5_and_prebuilt_startup_step": "passed"
   },
   "tested_images": {
-    "artifact_id": 15566065934,
-    "zip_sha256": "835550bccca285c4ae07496fd1dbedbcb397c9f4d6f9a3ffaff87d442bd965a0",
-    "zip_bytes": 1675,
-    "expires_at_utc": "2026-12-09T02:55:44Z",
+    "artifact_id": 15567120069,
+    "zip_sha256": "50034e3ed50147ebd291bdce368741297dc31826f0ec935095effe03be8bf03e",
+    "zip_bytes": 1677,
+    "expires_at_utc": "2026-12-09T03:15:48Z",
     "access": "authenticated CI pull only"
   },
   "offsite_synthetic_pilot": {
     "outcome": "failed",
-    "phase": "pack and restore whole volumes into a second new directory",
-    "reason": "The empty root-created PG bind mount retained the root group after the upstream entrypoint changed only its owner; cluster entries had the postgres group. The packer correctly refused mixed ownership. The corrected pilot sets both IDs on its fresh empty directory before startup.",
-    "artifact_id": 15564758075,
-    "zip_sha256": "cc026a79794e53975f29f8ca90c92d331639cf82409687db16e621c688176607"
+    "phase": "activate using fresh target credentials and native snapshot import",
+    "reason": "The physical pack/restore completed. Activation returned its sanitized failure after 61 seconds; the repeated builder shutdown took 122 seconds. Pinned Meili disables Actix signal handling while its upstream image uses tini; our raw binary lacked an init process. A lifecycle correction is under review and still needs the actual hosted rerun.",
+    "artifact_id": 15565824263,
+    "zip_sha256": "564082bbfe2619b15882e4ca5f75b3656895b39e43cceb3b3b6e04d3c83436c0"
   },
   "not_evidence_of": [
     "completed offsite seed",

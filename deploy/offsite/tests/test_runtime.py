@@ -46,13 +46,18 @@ class RuntimeTests(unittest.TestCase):
             self.activate()
 
     def test_runtime_failure_leaves_explicit_failure_and_cannot_be_retried_in_place(self):
-        for failing in ("bootstrap_postgres", "import_meili"):
+        phases = {"bootstrap_postgres": "PostgreSQL bootstrap", "import_meili": "Meili native import"}
+        secret = self.values["POSTGRES_PASSWORD"]
+        for failing, phase in phases.items():
             seed.set_state(self.dest, "restored", self.manifest_sha)
             with self.subTest(failing=failing), patch.object(runtime, "read_control", return_value=CONTROL), \
                  patch.object(runtime, "bootstrap_postgres") as pg, patch.object(runtime, "import_meili") as meili:
-                (pg if failing == "bootstrap_postgres" else meili).side_effect = seed.SeedError("fixture failure")
-                with self.assertRaises(seed.SeedError):
+                (pg if failing == "bootstrap_postgres" else meili).side_effect = seed.SeedError("fixture output " + secret)
+                with self.assertRaises(seed.SeedError) as caught:
                     self.activate()
+                self.assertIn("during " + phase, str(caught.exception))
+                self.assertNotIn("fixture output", str(caught.exception))
+                self.assertNotIn(secret, str(caught.exception))
             self.assertEqual("failed", seed.read_json(self.dest / "restore-state.json")["phase"])
             with self.assertRaises(seed.SeedError):
                 self.activate()
@@ -143,7 +148,7 @@ class RuntimeTests(unittest.TestCase):
     def test_native_import_commands_never_build_indexes_publish_ports_or_put_key_in_argv(self):
         calls = []
         states = iter([{"Running": True, "OOMKilled": False},
-                       {"Running": False, "OOMKilled": False, "ExitCode": 0}])
+                       {"Running": False, "OOMKilled": False, "ExitCode": 143}])
         manifest = seed.read_json(self.manifest)
 
         def command(args, **kwargs):
@@ -172,6 +177,7 @@ class RuntimeTests(unittest.TestCase):
         with patch.object(runtime, "run_command", side_effect=command):
             runtime.import_meili(self.dest, manifest, self.values, timeout=1)
         args, kwargs = [call for call in calls if call[0][1] == "run"][0]
+        self.assertIn("--init", args)
         self.assertIn("--import-snapshot", args)
         self.assertNotIn("--import-dump", args)
         self.assertNotIn("--ignore-snapshot-if-db-exists", args)

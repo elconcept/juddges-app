@@ -186,6 +186,7 @@ services:
 
   meilisearch:
     <<: *service
+    init: true
     networks:
       private: {aliases: [juddges-private-meilisearch]}
     image: ghcr.io/elconcept/juddges-meilisearch:${IMAGE_REVISION:?}@${MEILISEARCH_DIGEST:?}

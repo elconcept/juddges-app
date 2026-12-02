@@ -123,7 +123,7 @@ def import_meili(destination, manifest, values, timeout=21600):
     require(not any((destination / "meili").iterdir()), "Meili target must be empty before native import")
     name = "juddges-seed-" + uuid.uuid4().hex
     env = dict(os.environ, MEILI_MASTER_KEY=values["MEILI_MASTER_KEY"])
-    args = ["docker", "run", "--detach", "--name", name, "--pull=never", "--platform", "linux/amd64",
+    args = ["docker", "run", "--detach", "--init", "--name", name, "--pull=never", "--platform", "linux/amd64",
             "--network", "none", "--read-only", "--log-driver", "none", "--user", "1000:1000",
             "--cpus", "1", "--memory", "1g", "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
             "--env", "MEILI_MASTER_KEY", "--env", "MEILI_NO_ANALYTICS=true",
@@ -184,20 +184,25 @@ def activate(destination, manifest_sha256, credentials, pg_image, meili_image, i
         raise SeedError("activation lock exists or cannot be created") from exc
     os.close(fd)
     started = False
+    step = "restore-state recheck"
     try:
         require(read_json(destination / "restore-state.json") == state,
                 "restore state changed while activation was preparing")
         started = True
+        step = "PostgreSQL bootstrap"
         set_state(destination, "bootstrapping", manifest_sha256)
         bootstrap_postgres(destination, manifest, values)
+        step = "PostgreSQL shutdown verification"
         control = read_control(destination / "postgres", pg_image)
         require(control["state"] == "shut down" and control["system_identifier"] == manifest["audit"]["system_identifier"], "PostgreSQL bootstrap did not stop cleanly")
+        step = "Meili native import and shutdown"
         import_meili(destination, manifest, values, timeout=import_timeout)
+        step = "recording readiness"
         return set_state(destination, "ready", manifest_sha256)
-    except Exception as exc:
+    except Exception:
         if started:
             set_state(destination, "failed", manifest_sha256)
-        raise SeedError("activation failed; this destination must not be used or retried in place") from exc
+        raise SeedError(f"activation failed during {step}; this destination must not be used or retried in place") from None
     finally:
         lock.unlink()
 

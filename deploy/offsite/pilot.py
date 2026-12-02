@@ -234,7 +234,7 @@ def pg_socket_sql(commands, path, image, sql, extra_env=None):
 
 def restored_meili_query(commands, destination, image, key, name):
     env = dict(os.environ, MEILI_MASTER_KEY=key)
-    commands.run(["docker", "run", "--detach", "--name", name, "--pull=never", "--platform", "linux/amd64",
+    commands.run(["docker", "run", "--detach", "--init", "--name", name, "--pull=never", "--platform", "linux/amd64",
                   "--network", "none", "--read-only", "--log-driver", "none", "--user", "1000:1000",
                   "--cpus", "1", "--memory", "1g", "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
                   "--env", "MEILI_MASTER_KEY", "--env", "MEILI_NO_ANALYTICS=true",

@@ -1,5 +1,24 @@
 # JuDDGES — incremental deployment changelog
 
+## 2026-12-02 — Meili signal forwarding during offsite activation
+
+- Hosted run 46800553787 passed 99 PostgreSQL/deployment cases, all six image
+  builds and the full stack. The synthetic pilot physically packed and
+  restored the prepared data, then failed during activation after 61 seconds.
+  The earlier builder stop took 122 seconds, matching the stop deadlines.
+- Match the pinned Meili image's upstream init behavior: Compose now starts
+  Meili with an init process, and both standalone native-import/query
+  containers use Docker's init. This forwards SIGTERM to the raw Meili binary
+  instead of leaving it as PID 1 until forced termination. Exit-code,
+  pending-task and fresh-destination checks remain enforced. Activation
+  failures name only a fixed substage and suppress inner output/credentials.
+  Root verified all 49 offsite tests and independent review found no issues;
+  the actual stopped/reopened/query sequence remains the hosted gate.
+- Retain query-image run 46800553935 and its native receipt ZIP. The real
+  baked probe/reference check passed without site packages or inference
+  imports, followed by isolated HTTP smoke and anonymous digest pull.
+  Private Cloud Run invocation and Polish UI/RAG acceptance remain unverified.
+
 ## 2026-12-02 — fresh PG ownership and packaged private HTTP probe
 
 - Hosted run 46798096790 passed 95 real PostgreSQL/deployment cases and the
