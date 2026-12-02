@@ -1,5 +1,21 @@
 # JuDDGES — incremental deployment changelog
 
+## 2026-12-02 — hosted synthetic offsite restore verified
+
+- [Hosted run 46802730757](https://github.com/elconcept/juddges-compute/actions/runs/46802730757)
+  passed 99 deployment tests and 15 subtests, six linux/amd64 image builds,
+  the full stack smoke, and the isolated offsite pilot. The synthetic
+  two-document restore reached `ready` after PostgreSQL bootstrap and native
+  Meili import and shutdown. A subsequent reopen confirmed the expected
+  Meili lexical hit and both PostgreSQL vector results. The migration ledger
+  and the OIDs and filenodes of all 46 valid HNSW/GIN indexes were preserved.
+- Retained the original tested-images and sanitized pilot artifact ZIPs with
+  their GitHub-native SHA-256 digests. Both receipts refer to the tested app
+  `f82b4d22041cf0ff05c80088fcd2929ad0c7a0bb` and compute workflow
+  `44ef01f8ad2bf6132bb78e3b61e8a0106fda03b3`. The real E5 corpus, Polish
+  UI/RAG acceptance, anonymous GHCR pulls, NAS deployment and Btrfs behavior
+  remain separate gates.
+
 ## 2026-12-02 — Meili signal forwarding during offsite activation
 
 - Hosted run 46800553787 passed 99 PostgreSQL/deployment cases, all six image

@@ -1,57 +1,57 @@
 {
   "schema_version": 1,
-  "scope": "Actual hosted SQL contracts, six image builds and full stack smoke; physical PG/native Meili pack and restore completed, activation failed",
+  "scope": "Hosted SQL contracts, six linux/amd64 image builds, full stack smoke, and an isolated physical PostgreSQL and native Meili restore using two synthetic documents and fixed vectors",
   "source_repository": "elconcept/juddges-app",
-  "source_commit": "910f128683fe75b1c895eac415a671851af5cd4c",
+  "source_commit": "f82b4d22041cf0ff05c80088fcd2929ad0c7a0bb",
   "workflow_repository": "elconcept/juddges-compute",
-  "workflow_commit": "9616e3267da184e9c8ed0a56dc53332939fc0a00",
-  "run_id": 46800553787,
-  "run_url": "https://github.com/elconcept/juddges-compute/actions/runs/46800553787",
+  "workflow_commit": "44ef01f8ad2bf6132bb78e3b61e8a0106fda03b3",
+  "run_id": 46802730757,
+  "run_url": "https://github.com/elconcept/juddges-compute/actions/runs/46802730757",
   "jobs": [
     {
-      "id": 143185595126,
+      "id": 143192994144,
       "name": "contracts",
       "conclusion": "success"
     },
     {
-      "id": 143186753186,
+      "id": 143193785878,
       "name": "build (postgres)",
       "conclusion": "success"
     },
     {
-      "id": 143186753222,
+      "id": 143193785941,
       "name": "build (meilisearch)",
       "conclusion": "success"
     },
     {
-      "id": 143186753274,
+      "id": 143193785832,
       "name": "build (postgrest)",
       "conclusion": "success"
     },
     {
-      "id": 143186753280,
+      "id": 143193786005,
       "name": "build (backend)",
       "conclusion": "success"
     },
     {
-      "id": 143186753319,
+      "id": 143193785960,
       "name": "build (gateway)",
       "conclusion": "success"
     },
     {
-      "id": 143186753350,
+      "id": 143193785924,
       "name": "build (auth)",
       "conclusion": "success"
     },
     {
-      "id": 143187364340,
+      "id": 143194392234,
       "name": "smoke",
       "conclusion": "success"
     },
     {
-      "id": 143188004852,
+      "id": 143195060797,
       "name": "offsite-pilot",
-      "conclusion": "failure"
+      "conclusion": "success"
     }
   ],
   "contracts": {
@@ -63,24 +63,70 @@
     "remote_e5_and_prebuilt_startup_step": "passed"
   },
   "tested_images": {
-    "artifact_id": 15567120069,
-    "zip_sha256": "50034e3ed50147ebd291bdce368741297dc31826f0ec935095effe03be8bf03e",
-    "zip_bytes": 1677,
-    "expires_at_utc": "2026-12-09T03:15:48Z",
-    "access": "authenticated CI pull only"
+    "artifact_id": 15566979379,
+    "zip_sha256": "07feee4178af883cfc5df244f32a18a6b915d5d19afda735cc959430a71cf470",
+    "zip_bytes": 1678,
+    "expires_at_utc": "2026-12-09T03:32:40Z",
+    "access": "authenticated CI pulls verified",
+    "manifest_sha256": "9864910df2f2e357a73945967c975f7c7fce100f18b96457ab5cf03cf933cc76",
+    "images": {
+      "postgres": "ghcr.io/elconcept/juddges-compute-postgres:f82b4d22041cf0ff05c80088fcd2929ad0c7a0bb@sha256:d3b30b98ea057b544ba69ee58cc4523f457a967350cb58b9fa56534c85d4d7e5",
+      "auth": "ghcr.io/elconcept/juddges-compute-auth:f82b4d22041cf0ff05c80088fcd2929ad0c7a0bb@sha256:d1d48772c1f4dbf2d8cbc7bebda58a5bdb720d8d68193d6326542db2aa2ec35e",
+      "postgrest": "ghcr.io/elconcept/juddges-compute-postgrest:f82b4d22041cf0ff05c80088fcd2929ad0c7a0bb@sha256:106011078dbf8b74610b10aa9540dfae03d57b802711c4ab1a4a7c33008a10f5",
+      "gateway": "ghcr.io/elconcept/juddges-compute-gateway:f82b4d22041cf0ff05c80088fcd2929ad0c7a0bb@sha256:654312a053f11a68c18da68d1980d5a275587ecf65f930d20d7a133c983964f9",
+      "meilisearch": "ghcr.io/elconcept/juddges-compute-meilisearch:f82b4d22041cf0ff05c80088fcd2929ad0c7a0bb@sha256:f0d18df95c2a40ea8a939fc7e43b6838176dd979d60ec2c7b95c61ea1cda72db",
+      "backend": "ghcr.io/elconcept/juddges-compute-backend:f82b4d22041cf0ff05c80088fcd2929ad0c7a0bb@sha256:7d985ccd8d17339cb18bbab91d189205bc663f6943755ffa0addc77b91abdb63"
+    }
   },
   "offsite_synthetic_pilot": {
-    "outcome": "failed",
-    "phase": "activate using fresh target credentials and native snapshot import",
-    "reason": "The physical pack/restore completed. Activation returned its sanitized failure after 61 seconds; the repeated builder shutdown took 122 seconds. Pinned Meili disables Actix signal handling while its upstream image uses tini; our raw binary lacked an init process. A lifecycle correction is under review and still needs the actual hosted rerun.",
-    "artifact_id": 15565824263,
-    "zip_sha256": "564082bbfe2619b15882e4ca5f75b3656895b39e43cceb3b3b6e04d3c83436c0"
+    "outcome": "success",
+    "synthetic": true,
+    "restored_state": "ready",
+    "artifact_id": 15567488013,
+    "zip_sha256": "887cc3975a8f13e2c1e7693271b1ecaa5082b00c5bdbebf0d1014f5bb575bcb4",
+    "zip_bytes": 1903,
+    "expires_at_utc": "2026-12-09T03:33:57Z",
+    "report_file": "offsite-synthetic-pilot-2026-12-02.json",
+    "report_sha256": "4dd0b989393b60efade24925d8be4d16828aec9876059130f407d41aacd920dc",
+    "embedding_source": "fixed deterministic test vectors; no model requests",
+    "documents": 2,
+    "chunks": 2,
+    "config_hash": "77517eafbcb3711f75ac17235fe4d76e7d8180e468845834f7e95b9ec54cbe51",
+    "catalog_sha256": "045199ee35169ad207d762c9c98c8c1b81c106c6dc9554fad4941e3b4849e66e",
+    "manifest_sha256": "f821640e577ee26c04d683d9113e3aff364cce5f4ad8063f31248dc53d8f9437",
+    "migration_ledger_sha256": "4d4a479df8fc3d82fdb9eceb9bfe261733c90e5a506a8f8c076b5ad580d750d5",
+    "pg_vector_query_ids": [
+      "/doc/39FBE5DB00",
+      "/doc/39FBE5DB01"
+    ],
+    "meili_query_ids": [
+      "/doc/39FBE5DB00"
+    ],
+    "bundle_bytes": {
+      "meili": 10585,
+      "postgres": 8387681
+    },
+    "preserved_index_counts": {
+      "hnsw": 2,
+      "gin": 44
+    },
+    "hosted_phase_seconds": {
+      "fixture_startup": 17.892,
+      "load_and_finalize": 4.74,
+      "seal_snapshot_and_stop": 2.453,
+      "pack_and_restore": 2.089,
+      "activate_import_and_stop": 0.963,
+      "reopen_and_query": 0.647,
+      "cleanup": 0.174,
+      "total": 28.958
+    }
   },
   "not_evidence_of": [
-    "completed offsite seed",
-    "NAS deployment",
-    "full corpus completion",
+    "production offsite seed or full corpus completion",
+    "E5 model quality or throughput",
     "Polish UI/RAG acceptance",
+    "NAS deployment",
+    "Btrfs behavior",
     "anonymous GHCR access"
   ]
 }

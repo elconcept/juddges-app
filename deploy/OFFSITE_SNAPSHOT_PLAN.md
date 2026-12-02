@@ -79,22 +79,22 @@ Restore states are `extracting`, `restored`, `bootstrapping`, `ready`, or `faile
 
 - [x] Implement the SQL audit/seal and loopback snapshot helper. Keep an explicit allowlist for nonempty public migration seed relations; refuse unknown rows instead of broadening the allowlist automatically. Require a completed current corpus run and matching catalog; only PostgreSQL itself produces the audit receipt.
 - [x] Test malformed task states, mismatched config/count, non-loopback URLs, failed snapshot, missing file and receipt/hash mismatch. HTTP tests use a controlled local fixture; no real service is called.
-- [ ] Execute the SQL audit against a real fresh builder in the external pilot. No fixture result is a production seed audit or proof that the SQL has already run successfully.
+- [x] Execute the SQL audit against a fresh PostgreSQL cluster loaded with the synthetic corpus in the hosted pilot. The production corpus requires its own audit.
 
 ### Task C — short isolated activation
 
 - [x] Implement bootstrap with a new target's existing local credentials, passed through environment/stdin without echo. Start PostgreSQL on a local socket only, rotate the five expected passwords in one transaction, stop cleanly, and verify control state again.
 - [x] Implement Meili `--import-snapshot` with the exact image and a new master key, no external network and no settings changes. Wait for readiness, stop cleanly, and record success only after both phases complete.
 - [x] Test secret redaction, wrong metadata/state/digest, command failure, a competing completed activation and no-ready-on-failure. Command construction/state handling use a simulated Docker boundary.
-- [ ] Execute SQL role checks and both actual isolated containers in the external pilot; verify that no index work is queued or triggered on restore.
+- [x] Execute SQL role checks and run both isolated containers in the hosted synthetic pilot. Verify preserved physical indexes and an idle Meili task queue after native import.
 
 ### Task D — actual hosted integration with a synthetic fixture
 
 - [x] Add `pilot.py`, using the existing disposable `ci_env.py`, exact build image manifest/overrides and a unique Compose project/network. Start only PostgreSQL, auth/migrator and Meili, with random loopback ports; never reuse the application smoke database that contains test users.
 - [x] Reuse the deterministic `tests/deployment/test_corpus_loader.py::publish` fixture with visibly synthetic public text and fixed test vectors, LocalStore only. Exercise the real loopback loader and offsite finalizer. No model request or real corpus download occurs.
 - [x] Implement the sequence that stops every writer and the initial PostgreSQL service, then seals through an isolated local-socket process with no healthcheck/client race. Capture native Meili, cleanly stop, pack, restore to a second new directory and activate with a second newly generated credential set.
-- [x] Implement catalog/index/ledger checks and two known synthetic public queries after activation. Require preserved physical index relation OIDs/filenodes and ledger, no private users, then stop and clean up only this pilot's containers/network. Write a sanitized result report outside private working data.
-- [ ] Run this helper on the hosted workflow after the image build and stack smoke succeed. Local command/fixture checks cannot substitute for its real SQL/container result.
+- [x] Implement catalog, index and ledger checks, one PostgreSQL vector query and one Meili lexical query after activation. Require preserved physical index relation OIDs and filenodes, the unchanged ledger and zero private users. Stop and clean up only the pilot's containers and network. Write a sanitized result report outside private working data.
+- [x] Run this helper on the hosted workflow after the image build and stack smoke succeed. [Run 46802730757](https://github.com/elconcept/juddges-compute/actions/runs/46802730757/job/143195060797) reached `ready` on a second empty directory and passed both query checks.
 
 ## 5. Acceptance before publishing a real seed
 
@@ -106,7 +106,7 @@ A later replacement after users have private state is a different migration: nev
 
 ## 6. Operator sequence
 
-Run the following only after the external builder has completed its corpus work. Paths are examples of new local storage, not a command to use an existing installation. Python 3.8+ and a local Docker CLI are required. The exact images must already be present locally; every helper uses `--pull=never`. The tested image references are recorded in `deploy/synology/evidence/hosted-stack-2026-12-01.json`; that receipt covers the earlier application stack and **does not claim anonymous GHCR access or an offsite restore**. Use the accepted image receipt for the actual pilot generation.
+Run the following only after the external builder has completed its corpus work. Use new local storage, Python 3.8+ and a local Docker CLI. Preload the exact accepted images for the generation so every helper can use `--pull=never`. The hosted synthetic pilot ran PostgreSQL, auth and Meili from the six-image [stack receipt](synology/evidence/hosted-stack-2026-12-02.json). The workflow used authenticated GHCR pulls. Check anonymous access separately before selecting it for NAS delivery.
 
 ### External seal and package
 
@@ -213,13 +213,11 @@ sudo env GITHUB_ACTIONS=true RUNNER_ENVIRONMENT=github-hosted \
 
 `OFFSITE_PYTHON` is the absolute selected Python executable, for example a prepared virtualenv's `bin/python`. Both `--work` and `--report` must be new paths; the working directory is outside the checkout. The report is deliberately readable by the artifact uploader after sudo. Upload **only** `offsite-pilot-report.json`, including on a failed job. Never upload the working directory, its environment files, ADC fixture, bundle or activated volumes. The helper keeps these on the ephemeral runner for diagnosis and removes only its own uniquely named containers/network.
 
-The pilot's two documents contain visible `SYNTHETIC OFFSITE FIXTURE` labels and deterministic test vectors. They use the existing 768-dimensional loader contract; this does not evaluate E5 inference, embedding quality, throughput or the full public corpus. A success report must record the preserved migration ledger, physical HNSW/GIN index OIDs and filenodes, known PG vector and Meili lexical query results, actual bundle hashes and `ready` state. The tiny pilot uses 1 MiB part splitting and a 256 MiB restore reserve to exercise transport without publishing assets. Full-size disk/RAM and Btrfs acceptance remain separate.
+The pilot's two documents contain visible `SYNTHETIC OFFSITE FIXTURE` labels and deterministic test vectors. They exercise the existing 768-dimensional loader contract. A success report records the preserved migration ledger, physical HNSW/GIN index OIDs and filenodes, known PostgreSQL vector and Meili lexical query results, actual bundle hashes and `ready` state. The tiny pilot uses 1 MiB part splitting and a 256 MiB restore reserve to exercise transport without publishing assets. E5 inference, embedding quality, throughput, full-size disk and RAM requirements, and Btrfs acceptance require separate evidence.
 
-## 7. Local verification and remaining acceptance
+## 7. Verification and remaining acceptance
 
-The transport/runtime suite has 40 passing focused tests: 20 complete archive/manifest/path cases, three sequential download cases, seven real loopback HTTP fixture cases and ten activation/command-boundary cases. They include failure states and the case where another activation completes while a second one is preparing. File content and directory entries are synchronized before successful state receipts are recorded. Independent review identified a catalog asset checksum mismatch; a regression using the real `release.json_file` reproduced it, and the fix preserves that file's terminating LF while leaving structural configuration hashes unchanged.
-
-Four additional pilot-focused tests cover exact image agreement, random loopback exposure, diagnostic redaction and the actual LocalStore fixture publisher/catalog reader. The full command below passed **44/44 with no skips** locally. The fixture test needs the documented loader dependencies; run the full suite in that environment to avoid skipping it. Independent review of the pilot found no additional concrete P0–P2 issues. None of these local tests claims that Docker or SQL execution already passed.
+The full offsite suite passed **49/49 with no skips** locally. It covers archive and manifest integrity, sequential downloads, loopback HTTP, activation failure and concurrency, and pilot command boundaries. The LocalStore fixture test needs the documented loader dependencies.
 
 ```bash
 uv run --project backend --locked \
@@ -227,7 +225,9 @@ uv run --project backend --locked \
   python -m unittest discover -s deploy/offsite/tests -v
 ```
 
-This executor has no Docker daemon or PostgreSQL binaries. Consequently the SQL audit/seal, SQL bootstrap, exact-image `pg_controldata`, actual native Meili import and Btrfs inheritance have **not** been executed here. The smallest next execution is one fresh, tiny public corpus on the external builder: perform the full seal → snapshot → pack → second-new-directory restore → activate sequence using the accepted image digests, then inspect preserved ledger/index validity and a few known public queries. A fabricated filesystem fixture is not a substitute for that pilot.
+The hosted pilot on 2026-12-02 verified real PostgreSQL audit, sealing and bootstrap, exact-image `pg_controldata`, and native Meili snapshot capture, import, shutdown and reopen. The second destination reached `ready`. PostgreSQL preserved its migration ledger and all 46 valid physical indexes, including two HNSW and 44 GIN indexes with the same OIDs and filenodes. The PostgreSQL vector query returned both synthetic documents and the Meili lexical query returned the expected document. Pilot execution took 28.958 seconds, including 0.963 seconds for activation. The PostgreSQL and Meili compressed streams measured 8,387,681 and 10,585 bytes. See the [sanitized report](synology/evidence/offsite-synthetic-pilot-2026-12-02.json) and [original artifact ZIP](synology/evidence/offsite-synthetic-pilot-2026-12-02.zip).
+
+Measure the actual public corpus generation against the acceptance criteria in §5, including peak memory, cold startup, disk space and Btrfs inheritance. The synthetic timing and sizes apply only to two documents and two chunks. E5 inference, full-corpus completion, Polish UI/RAG acceptance, anonymous GHCR pulls and NAS deployment remain separate gates.
 
 ## 8. Primary references
 
@@ -240,4 +240,4 @@ This executor has no Docker daemon or PostgreSQL binaries. Consequently the SQL 
 
 ## Execution record
 
-Plan saved before implementation. Local focused tests passed; the independent review is recorded with the integration handoff. No infrastructure, live NAS/GCP operation, corpus build, credential retrieval from an account, commit or publication is part of this local work. Actual container integration and a real sealed public seed remain acceptance requirements until measured.
+The verified hosted run used app `f82b4d22041cf0ff05c80088fcd2929ad0c7a0bb` and compute workflow `44ef01f8ad2bf6132bb78e3b61e8a0106fda03b3`. The fixed-vector synthetic corpus used configuration `77517eafbcb3711f75ac17235fe4d76e7d8180e468845834f7e95b9ec54cbe51`. Publication retains the receipts for those tested revisions. The production public seed and NAS deployment remain pending.
