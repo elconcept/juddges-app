@@ -1,5 +1,27 @@
 # JuDDGES — incremental deployment changelog
 
+## 2026-12-02 — explicit external loading and isolated snapshot pilot fix
+
+- Hosted run 46795515973 passed all 79 PostgreSQL/deployment integration cases,
+  60 corpus tests, 13 deployment unit tests, six edge tests and the remote E5
+  startup checks. All six Bookworm images and the complete disposable stack
+  smoke passed. Preserved the native tested-image receipt ZIP and SHA-256.
+- Added `scripts.corpus.load --offsite-builder` alongside the existing
+  finalizer entry point. Direct Meili requests ignore ambient HTTP proxies.
+  Both external CLIs pin a validated literal loopback PostgreSQL host and
+  hostaddr, port, database and loader role so environment/service defaults
+  cannot redirect the load. The runbook supplies explicit builder maintenance
+  resources and explains the deadline for each individual index build.
+- The first actual synthetic snapshot pilot stopped at port discovery: Docker
+  did not publish ports for its exclusively internal networks. The pilot now
+  uses scoped host loopback TCP relays to its own private bridge, retaining
+  network isolation and closing listeners/connections on every exit. Local
+  real-socket tests cover streaming and failure cleanup.
+- Root verified 37 focused loader cases (33 real-SQL cases skipped locally)
+  and all 47 offsite tests. Independent review accepted the CLI boundaries.
+  The corrected physical snapshot/restore still requires the hosted rerun;
+  no full corpus or NAS deployment is claimed.
+
 ## 2026-12-02 — hosted query image and Compose contract correction
 
 - Published and exercised the actual E5 query image in hosted run 46794222277.

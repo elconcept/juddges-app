@@ -29,7 +29,19 @@ Archive traversal/links and nonempty destinations; mismatched parts or image dig
 
 Use the already verified image digests for a fresh isolated builder. Create auth schema with disposable configuration, apply the immutable migrator once, stop auth, then load only the pinned public corpus. Complete PostgreSQL HNSW/GIN, full counts and VACUUM externally. Complete Meili tasks and final settings externally. The PG ready/current-run/catalog identity and Meili corpus marker/count must agree.
 
-The separate builder path now has `scripts/corpus/load.py::MeiliClient.for_offsite(...)` for literal loopback HTTP and `scripts/corpus/finalize.py::finalize(..., offsite=True, parallel_workers=...)`. Its CLI uses `--offsite-builder`; that profile permits a larger bounded maintenance budget and runs `VACUUM (FREEZE, ANALYZE)` externally. The default NAS limits remain separate. These changes do not constitute a completed corpus build or restore pilot. The builder driver must still supply the exact published catalog/profile, run the real database checks and record the fresh-cluster provenance.
+Run the loader and finalizer with `--offsite-builder` on the external host. Set `PGHOST` to `127.0.0.1` or `::1`, and set `PGPORT`, `PGDATABASE`, `PGUSER=juddges_loader` and `PGPASSWORD` for the builder's PostgreSQL. Set `OFFSITE_MEILI_URL` to a literal loopback URL with an explicit port, such as `http://127.0.0.1:7700`, and set the disposable `MEILI_MASTER_KEY` in the local environment. For E5, install `scripts/corpus/requirements-cpu-load.txt` and stage the SHA-verified tokenizer in `CORPUS_CPU_MODEL_DIR`. Point the GitHub store at the repository publishing the catalog with `GITHUB_REPOSITORY`, `GITHUB_SHA` and `GH_TOKEN`.
+
+```bash
+python -m scripts.corpus.load --offsite-builder \
+  --catalog-tag "$CATALOG_TAG" --catalog-sha256 "$CATALOG_SHA256"
+python -m scripts.corpus.finalize --offsite-builder \
+  --catalog-tag "$CATALOG_TAG" --catalog-sha256 "$CATALOG_SHA256" \
+  --maintenance-memory-mb "$OFFSITE_MAINTENANCE_MEMORY_MB" \
+  --parallel-workers "$OFFSITE_PARALLEL_WORKERS" \
+  --max-seconds "$OFFSITE_FINALIZE_MAX_SECONDS"
+```
+
+Use the immutable `catalog.json` asset SHA-256. Repeat the load with the same tag and SHA until `remaining` is zero. Set the three finalizer variables for the builder within the supported bounds of 16–65,536 MiB maintenance memory, 0–16 parallel workers and 0–172,800 seconds per invocation. Give the run a positive time budget. Each index's `CREATE INDEX` must fit in the remaining time. A timed-out build restarts that index on retry and retains indexes already committed. The finalizer rebuilds HNSW/GIN, checks both stores and runs `VACUUM (FREEZE, ANALYZE)` on the builder. Record the fresh-cluster provenance and require `ready` before sealing the seed.
 
 A public seed needs a recorded fresh-initdb provenance and a reviewed audit. The tools can validate current relational state, role state, hashes and cluster identity; they cannot prove that arbitrary filesystem pages never held private information. Therefore copying an existing cluster into the builder is forbidden even if every current private table is empty. A caller-provided audit is a trusted builder receipt, not a cryptographic proof of historical absence.
 

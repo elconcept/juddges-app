@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "scope": "Actual hosted SQL contracts, six image builds and disposable stack smoke; offsite synthetic restore failed before corpus load",
+  "source_repository": "elconcept/juddges-app",
+  "source_commit": "31d79f7858a239c52fefe30014c0bf944b2939fd",
+  "workflow_repository": "elconcept/juddges-compute",
+  "workflow_commit": "96494b1698af199c1da6fca6b59598d50827fea9",
+  "run_id": 46795515973,
+  "run_url": "https://github.com/elconcept/juddges-compute/actions/runs/46795515973",
+  "jobs": [
+    {
+      "id": 143168548587,
+      "name": "contracts",
+      "conclusion": "success"
+    },
+    {
+      "id": 143169888901,
+      "name": "build (postgres)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143169888965,
+      "name": "build (auth)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143169888984,
+      "name": "build (gateway)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143169889007,
+      "name": "build (backend)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143169889014,
+      "name": "build (postgrest)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143169889089,
+      "name": "build (meilisearch)",
+      "conclusion": "success"
+    },
+    {
+      "id": 143170428997,
+      "name": "smoke",
+      "conclusion": "success"
+    },
+    {
+      "id": 143171169683,
+      "name": "offsite-pilot",
+      "conclusion": "failure"
+    }
+  ],
+  "contracts": {
+    "deployment_pytest_passed": 79,
+    "deployment_subtests_passed": 15,
+    "corpus_unittest_passed": 60,
+    "synology_unittest_passed": 13,
+    "edge_node_passed": 6,
+    "remote_e5_and_prebuilt_startup_step": "passed"
+  },
+  "tested_images": {
+    "artifact_id": 15564228594,
+    "zip_sha256": "fbf0c3f49faa929c6e3784feffbbac7efcb40c0cd39da85d242811f1d727c85a",
+    "zip_bytes": 1680,
+    "expires_at_utc": "2026-12-09T02:36:13Z",
+    "access": "authenticated CI pull only"
+  },
+  "offsite_synthetic_pilot": {
+    "outcome": "failed",
+    "phase": "create fresh isolated fixture stack",
+    "reason": "Docker did not publish the requested ports because both pilot services were attached exclusively to internal networks; corrected pilot uses scoped host loopback relays.",
+    "artifact_id": 15564457800,
+    "zip_sha256": "f901f01c856be7d8002ed9a2c2ff2680d3bcbe7e6c201fa9043f8f4c75b5b076"
+  },
+  "not_evidence_of": [
+    "completed offsite seed",
+    "NAS deployment",
+    "full corpus completion",
+    "Polish UI/RAG acceptance",
+    "anonymous GHCR access"
+  ]
+}

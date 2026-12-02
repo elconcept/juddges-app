@@ -289,11 +289,14 @@ class MeiliClient:
         instance._open(
             url.rstrip("/") + "/", api_key, {}, index=index,
             transport=transport, poll_interval=poll_interval,
-            task_timeout=task_timeout,
+            task_timeout=task_timeout, trust_env=False,
         )
         return instance
 
-    def _open(self, url, api_key, headers, *, index, transport, poll_interval, task_timeout):
+    def _open(
+        self, url, api_key, headers, *, index, transport, poll_interval,
+        task_timeout, trust_env=True,
+    ):
         self.index = safe(index)
         self.poll_interval = poll_interval
         self.task_timeout = task_timeout
@@ -303,6 +306,7 @@ class MeiliClient:
             transport=transport,
             timeout=60,
             follow_redirects=False,
+            trust_env=trust_env,
             headers={
                 "Authorization": "Bearer " + api_key,
                 **headers,
@@ -1062,12 +1066,37 @@ def connect():
     )
 
 
+def connect_offsite():
+    host = os.getenv("PGHOST")
+    port = os.getenv("PGPORT", "")
+    user = os.getenv("PGUSER")
+    database = os.getenv("PGDATABASE", "")
+    if host not in {"127.0.0.1", "::1"}:
+        raise ValueError("offsite PGHOST must be 127.0.0.1 or ::1")
+    if not re.fullmatch(r"[0-9]{1,5}", port) or not 1 <= int(port) <= 65535:
+        raise ValueError("offsite PGPORT must be a single port from 1 to 65535")
+    if user != "juddges_loader":
+        raise ValueError("PGUSER must be juddges_loader")
+    if not database.strip():
+        raise ValueError("offsite PGDATABASE is required")
+    # Explicit routing parameters take precedence over libpq's environment and service defaults.
+    return psycopg.connect(
+        host=host, hostaddr=host, port=port, user=user, dbname=database,
+        autocommit=True, connect_timeout=15, application_name="juddges-corpus-loader",
+    )
+
+
 def _interrupted(_signum, _frame):
     raise InterruptedError("loader interrupted; resume using the same catalog SHA")
 
 
 def main(argv=None):
-    args = parser().parse_args(argv)
+    argument_parser = parser()
+    argument_parser.add_argument(
+        "--offsite-builder", action="store_true",
+        help="Use the external builder's loopback Meilisearch endpoint",
+    )
+    args = argument_parser.parse_args(argv)
     if not 0 <= args.max_seconds <= 2700 or not 1 <= args.max_parts <= 1000:
         raise ValueError("max-seconds must be 0..2700 and max-parts 1..1000")
     signal.signal(signal.SIGTERM, _interrupted)
@@ -1089,8 +1118,11 @@ def main(argv=None):
         return 0
     deadline = time.monotonic() + args.max_seconds
     with (
-        connect() as conn,
-        contextlib.closing(MeiliClient.from_env()) as meili,
+        (connect_offsite() if args.offsite_builder else connect()) as conn,
+        contextlib.closing(
+            MeiliClient.for_offsite(os.environ["OFFSITE_MEILI_URL"], os.environ["MEILI_MASTER_KEY"])
+            if args.offsite_builder else MeiliClient.from_env()
+        ) as meili,
         CorpusLoader(conn, store, catalog, meili=meili, run_id=args.run_id) as loader,
     ):
         loader.begin_run()

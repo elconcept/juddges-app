@@ -19,7 +19,7 @@ import psycopg
 from psycopg import sql
 
 from .core import canonical, digest
-from .load import TABLES, CorpusLoader, MeiliClient, connect, parser, read_catalog
+from .load import TABLES, CorpusLoader, MeiliClient, connect, connect_offsite, parser, read_catalog
 from .release import GitHubStore, LocalStore
 
 
@@ -229,7 +229,7 @@ def main(argv=None):
             store, args.catalog_tag, args.catalog_sha256, Path(directory)
         )
     with (
-        connect() as conn,
+        (connect_offsite() if args.offsite_builder else connect()) as conn,
         contextlib.closing(
             MeiliClient.for_offsite(os.environ["OFFSITE_MEILI_URL"], os.environ["MEILI_MASTER_KEY"])
             if args.offsite_builder else MeiliClient.from_env()

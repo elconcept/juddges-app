@@ -8,14 +8,18 @@ only --report; the private working directory contains disposable credentials.
 import argparse
 import contextlib
 import importlib.util
+import ipaddress
 import json
 import os
-from pathlib import Path
 import re
+import socket
+import socketserver
 import subprocess
 import sys
+import threading
 import time
 import uuid
+from pathlib import Path
 
 import meili_snapshot
 import runtime
@@ -91,13 +95,82 @@ def validate_images(manifest, overrides, source_revision):
 
 def loopback_override(work):
     return {"services": {
-        "juddges-postgres": {"ports": ["127.0.0.1::5432"], "restart": "no",
+        "juddges-postgres": {"restart": "no",
             "environment": {"POSTGRES_INITDB_ARGS": "--auth-host=scram-sha-256 --data-checksums"}},
-        "meilisearch": {"ports": ["127.0.0.1::7700"], "restart": "no",
+        "meilisearch": {"restart": "no",
             "command": ["meilisearch", "--snapshot-dir", "/snapshots"],
             "volumes": [{"type": "bind", "source": str(work / "snapshots"), "target": "/snapshots",
                          "bind": {"create_host_path": False}}]}},
         "networks": {"private": {"internal": True}}}
+
+
+def builder_address(commands, compose, project, service):
+    container = commands.run(compose + ["ps", "--quiet", "--no-trunc", service]).strip()
+    seed.require(re.fullmatch(r"[0-9a-f]{64}", container), "expected one running pilot container for " + service)
+    networks = json.loads(commands.run(["docker", "inspect", "--type", "container",
+                                        "--format", "{{json .NetworkSettings.Networks}}", container]))
+    address = networks.get(project + "_private", {}).get("IPAddress")
+    try:
+        return str(ipaddress.IPv4Address(address))
+    except ipaddress.AddressValueError as exc:
+        raise seed.SeedError("pilot private bridge has no IPv4 address for " + service) from exc
+
+
+@contextlib.contextmanager
+def loopback_listener(target):
+    """Forward from host loopback to an internal bridge without giving it a gateway."""
+    active = set()
+    lock = threading.Lock()
+    stopping = False
+
+    def forward(source, destination):
+        try:
+            while chunk := source.recv(65536):
+                destination.sendall(chunk)
+            destination.shutdown(socket.SHUT_WR)
+        except OSError:
+            # Wake the other direction and surface the failure to the client.
+            for connection in (source, destination):
+                with contextlib.suppress(OSError):
+                    connection.shutdown(socket.SHUT_RDWR)
+
+    class Relay(socketserver.BaseRequestHandler):
+        def handle(self):
+            try:
+                upstream = socket.create_connection(target, timeout=5)
+            except OSError:
+                return
+            with upstream:
+                upstream.settimeout(None)
+                peers = (self.request, upstream)
+                with lock:
+                    if stopping:
+                        return
+                    active.update(peers)
+                try:
+                    download = threading.Thread(target=forward, args=(upstream, self.request))
+                    download.start()
+                    try:
+                        forward(self.request, upstream)
+                    finally:
+                        download.join()
+                finally:
+                    with lock:
+                        active.difference_update(peers)
+
+    with socketserver.ThreadingTCPServer(("127.0.0.1", 0), Relay) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            yield server.server_address
+        finally:
+            server.shutdown()
+            with lock:
+                stopping = True
+                for connection in active:
+                    with contextlib.suppress(OSError):
+                        connection.shutdown(socket.SHUT_RDWR)
+            thread.join()
 
 
 def synthetic_fixture(directory):
@@ -203,6 +276,7 @@ def run_pilot(work, image_manifest, image_overrides, source_revision, report):
     # known locally generated CI credentials in failure diagnostics.
     runtime.run_command = commands.run
     compose, network_created, failure = None, False, None
+    listeners = contextlib.ExitStack()
     try:
         commands.step("create fresh isolated fixture stack")
         seed.write_json(work / "fresh-builder.json", {"fresh_builder_id": builder_id,
@@ -229,19 +303,21 @@ def run_pilot(work, image_manifest, image_overrides, source_revision, report):
         commands.run(compose + ["up", "-d", "--wait", "--wait-timeout", "300", "--pull", "never",
                                 "juddges-postgres", "auth", "meilisearch"], timeout=360)
         commands.run(compose + ["run", "--rm", "--no-deps", "--pull", "never", "migrate"], timeout=360)
-        pg_address = commands.run(compose + ["port", "juddges-postgres", "5432"]).strip()
-        meili_address = commands.run(compose + ["port", "meilisearch", "7700"]).strip()
-        seed.require(re.fullmatch(r"127\.0\.0\.1:[0-9]+", pg_address)
-                     and re.fullmatch(r"127\.0\.0\.1:[0-9]+", meili_address), "pilot services must publish random loopback ports only")
+        # Docker cannot publish ports for containers attached only to internal networks.
+        pg_target = builder_address(commands, compose, project, "juddges-postgres")
+        meili_target = builder_address(commands, compose, project, "meilisearch")
+        pg_host, pg_port = listeners.enter_context(loopback_listener((pg_target, 5432)))
+        meili_host, meili_port = listeners.enter_context(loopback_listener((meili_target, 7700)))
+        meili_url = f"http://{meili_host}:{meili_port}"
 
         commands.step("load and finalize two explicitly synthetic public documents")
         import psycopg
         from scripts.corpus.load import CorpusLoader, MeiliClient
         from scripts.corpus.finalize import finalize
         store, catalog, raw = synthetic_fixture(work / "fixture")
-        with psycopg.connect(host="127.0.0.1", port=int(pg_address.rsplit(":", 1)[1]), dbname="postgres",
+        with psycopg.connect(host=pg_host, hostaddr=pg_host, port=pg_port, dbname="postgres",
                              user="juddges_loader", password=values["CORPUS_DATABASE_PASSWORD"], autocommit=True) as conn, \
-             contextlib.closing(MeiliClient.for_offsite("http://" + meili_address, values["MEILI_MASTER_KEY"])) as meili, \
+             contextlib.closing(MeiliClient.for_offsite(meili_url, values["MEILI_MASTER_KEY"])) as meili, \
              CorpusLoader(conn, store, catalog, meili=meili) as loader:
             loader.begin_run()
             for unit in raw["units"]:
@@ -249,7 +325,7 @@ def run_pilot(work, image_manifest, image_overrides, source_revision, report):
             seed.require(finalize(loader, offsite=True, parallel_workers=0, maintenance_memory_mb=32,
                                   max_seconds=300) == "ready", "synthetic offsite finalizer did not finish")
             settings_hash = seed.digest(meili.request("GET", "indexes/judgments/settings"))
-        with psycopg.connect(host="127.0.0.1", port=int(pg_address.rsplit(":", 1)[1]), dbname="postgres",
+        with psycopg.connect(host=pg_host, hostaddr=pg_host, port=pg_port, dbname="postgres",
                              user="postgres", password=values["POSTGRES_PASSWORD"], autocommit=True) as conn:
             before = conn.execute(CATALOG_SQL).fetchone()[0]
         seed.require(before["auth_users"] == 0 and before["ready"] is True
@@ -267,9 +343,10 @@ def run_pilot(work, image_manifest, image_overrides, source_revision, report):
         keyfile = work / "builder-meili-key"
         with os.fdopen(os.open(keyfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as key:
             key.write(values["MEILI_MASTER_KEY"])
-        snapshot_receipt = meili_snapshot.capture("http://" + meili_address, keyfile, work / "builder/meili/data.ms",
+        snapshot_receipt = meili_snapshot.capture(meili_url, keyfile, work / "builder/meili/data.ms",
                 work / "snapshots/data.ms.snapshot", work / "meili-receipt.json", raw["config_hash"], raw["documents"], settings_hash, timeout=120)
         commands.run(compose + ["stop", "--timeout", "120", "meilisearch"], timeout=180)
+        listeners.close()
 
         commands.step("pack and restore whole volumes into a second new directory")
         bundle = work / "bundle"
@@ -304,6 +381,11 @@ def run_pilot(work, image_manifest, image_overrides, source_revision, report):
         result.update(phase=commands.phase, error_type=type(exc).__name__, error=commands.redact(str(exc))[-6000:])
     finally:
         commands.step("remove only this pilot's disposable containers and network")
+        try:
+            listeners.close()
+        except (OSError, RuntimeError) as exc:
+            failure = failure or exc
+            result.setdefault("cleanup_errors", []).append(commands.redact(str(exc))[-1000:])
         for command in ([compose + ["down", "--volumes", "--remove-orphans", "--timeout", "60"]] if compose else []) + \
                        ([["docker", "network", "rm", network]] if network_created else []):
             try:
